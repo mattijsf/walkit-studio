@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -172,6 +172,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
   const [info, setInfo] = useState<ImageInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [pixelLoadSeq, setPixelLoadSeq] = useState(0);
   const [tool, setTool] = useState<PaintTool>("pencil");
   const [brushSize, setBrushSize] = useState(1);
   const [colorHex, setColorHex] = useState("#4AE3B5");
@@ -305,8 +306,10 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
       setInfo(imgInfo);
       setLoadError(null);
       setPan({ x: 0, y: 0 });
-      const idealZoom =
-        decoded.width <= 96
+      const isNarrow = typeof window !== "undefined" && window.innerWidth < 768;
+      const idealZoom = isNarrow
+        ? Math.max(1, Math.min(4, Math.floor((window.innerWidth - 76) / Math.max(1, decoded.width))))
+        : decoded.width <= 96
           ? 6
           : decoded.width <= 200
             ? 4
@@ -316,7 +319,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
       setZoom(idealZoom);
       setRegionPreview(null);
       setSlice9Xml(null);
-      setTimeout(() => redrawCanvas(), 0);
+      setPixelLoadSeq((n) => n + 1);
     };
 
     try {
@@ -337,6 +340,12 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
       setLoadError(String(e));
     }
   }, [client, activePath, reloadNonce, projectRev, redrawCanvas]);
+
+  // Blit decoded pixels synchronously once `<canvas>` mounts or image data reloads
+  useLayoutEffect(() => {
+    if (!info) return;
+    redrawCanvas();
+  }, [info, pixelLoadSeq, redrawCanvas]);
 
   // Sync zone selection & optional Lock Zone whenever the sidebar/inspector picks a zone
   useEffect(() => {
@@ -763,7 +772,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
             </option>
           ))}
         </select>
-        <span className="text-[11px] font-mono-code text-slate-500">
+        <span className="text-[11px] font-mono-code text-slate-500 whitespace-nowrap shrink-0">
           {info.width}×{info.height} px
         </span>
 
@@ -905,7 +914,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                   type="button"
                   onClick={() => setZoneOverlay(m)}
                   title={`Sprite zone boxes: ${m}`}
-                  className={`px-1.5 py-0.5 rounded capitalize ${
+                  className={`px-1.5 py-0.5 rounded capitalize whitespace-nowrap ${
                     zoneOverlay === m
                       ? "bg-[#222a3a] text-amber-300"
                       : "text-slate-500 hover:text-slate-300"
@@ -921,7 +930,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                 type="button"
                 onClick={() => setLockToZone((v) => !v)}
                 title="Clamp all brush, fill, and shape strokes strictly inside the selected sprite zone"
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors ${
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                   lockToZone
                     ? "bg-amber-500/20 text-amber-200 border-amber-400/50"
                     : "bg-[#151a24] text-slate-400 border-[#263044] hover:text-slate-200"
@@ -940,7 +949,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
             type="button"
             onClick={() => setRegionOpen((v) => !v)}
             title={`Auto-generate [${info.region_section}] polygon cutout in region.txt from this bitmap`}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors ${
+            className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
               regionOpen
                 ? "bg-teal-500/20 text-teal-200 border-teal-400/50"
                 : "bg-[#151c27] text-teal-300 border-[#274645] hover:bg-[#1a2730]"
@@ -956,7 +965,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
             type="button"
             onClick={() => setSlice9Open((v) => !v)}
             title="Generate 9-slice <bitmap> definitions & <grid> XML from this image"
-            className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors ${
+            className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
               slice9Open
                 ? "bg-sky-500/20 text-sky-200 border-sky-400/50"
                 : "bg-[#151c27] text-sky-300 border-[#26384d] hover:bg-[#1a2736]"
