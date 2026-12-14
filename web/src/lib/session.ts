@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import type { LaunchOptions, StudioMode } from "../types/studio";
+import type { LaunchOptions, StageBackdrop, StudioMode } from "../types/studio";
 
 const DB_NAME = "walkit_studio_db";
 const STORE_NAME = "sessions";
 const SESSION_KEY = "current";
+const UI_PREFS_KEY = "walkit_studio_ui_prefs_v1";
+
+export interface SessionEditorState {
+  openCodeTabs?: string[];
+  activeCodeFile?: string;
+  activePaintFile?: string;
+  activePaintZoneId?: string | null;
+  activeCursorFile?: string | null;
+  hideMain?: boolean;
+}
 
 export interface SavedSession {
   name: string;
@@ -14,6 +24,56 @@ export interface SavedSession {
   zipBytes: Uint8Array;
   savedAt: number;
   sourceKey?: string;
+  editorState?: SessionEditorState;
+}
+
+export interface StudioUiPrefs {
+  densityScale?: 1 | 2;
+  pickMode?: boolean;
+  showBounds?: boolean;
+  leftOpen?: boolean;
+  rightOpen?: boolean;
+  leftWidth?: number;
+  rightWidth?: number;
+  mobileNoticeDismissed?: boolean;
+  stageBackdrop?: StageBackdrop;
+  stageZoom?: number;
+  stageCompactZoom?: number;
+  paintTool?: string;
+  paintBrushSize?: number;
+  paintColorHex?: string;
+  paintColorAlpha?: number;
+  paintRecentColors?: string[];
+  paintShowGrid?: boolean;
+  paintZoneOverlay?: string;
+  paintLockToZone?: boolean;
+  paintSymH?: boolean;
+  paintSymV?: boolean;
+  explorerTab?: "files" | "layers";
+  explorerSearchMode?: "name" | "content";
+  codeMakiView?: "decompiled" | "bytecode";
+  debugTab?: "draw" | "validate" | "maki" | "console";
+  debugMakiView?: "decompiled" | "bytecode";
+}
+
+export function loadUiPrefs(): StudioUiPrefs {
+  try {
+    const raw = localStorage.getItem(UI_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as StudioUiPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function patchUiPrefs(patch: Partial<StudioUiPrefs>): void {
+  try {
+    const prev = loadUiPrefs();
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ ...prev, ...patch }));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
 }
 
 function openSessionDb(): Promise<IDBDatabase | null> {
@@ -40,7 +100,8 @@ export async function saveSession(
   mode: StudioMode,
   activeFile: string,
   zipBytes: Uint8Array,
-  sourceKey?: string
+  sourceKey?: string,
+  editorState?: SessionEditorState
 ): Promise<void> {
   try {
     const db = await openSessionDb();
@@ -57,6 +118,7 @@ export async function saveSession(
           zipBytes: copy,
           savedAt: Date.now(),
           sourceKey: sourceKey || "",
+          editorState,
         },
         SESSION_KEY
       );

@@ -22,7 +22,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
-import { MOD_KEY, copyToClipboard } from "../lib/session";
+import { MOD_KEY, copyToClipboard, loadUiPrefs, patchUiPrefs } from "../lib/session";
 import { useViewportGestures } from "../lib/useViewportGestures";
 import type {
   ContainerInfo,
@@ -136,12 +136,28 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   compact = false,
 }) => {
   const [zoom, setZoom] = useState(() => {
+    const prefs = loadUiPrefs();
+    const savedZoom = compact ? prefs.stageCompactZoom : prefs.stageZoom;
+    if (typeof savedZoom === "number" && savedZoom >= 0.5 && savedZoom <= 16) {
+      return savedZoom;
+    }
     if (compact) return 1;
     if (typeof window !== "undefined" && window.innerWidth < 768) return 1;
     return summary.is_classic ? 1.5 : 2;
   });
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [backdrop, setBackdrop] = useState<StageBackdrop>("dots");
+  const [backdrop, setBackdrop] = useState<StageBackdrop>(() => {
+    const saved = loadUiPrefs().stageBackdrop;
+    return saved && saved in BACKDROP_CLASS ? saved : "dots";
+  });
+
+  useEffect(() => {
+    patchUiPrefs(compact ? { stageCompactZoom: zoom } : { stageZoom: zoom });
+  }, [zoom, compact]);
+
+  useEffect(() => {
+    patchUiPrefs({ stageBackdrop: backdrop });
+  }, [backdrop]);
   const [spacePanning, setSpacePanning] = useState(false);
   const [altInspect, setAltInspect] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{
@@ -351,6 +367,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     return (
       <div
         key={win.id}
+        data-stage-card=""
         className={`flex flex-col ${isToast ? "items-end pointer-events-auto" : "items-start"} gap-1`}
       >
         {/* Floating Per-Window Chrome Header */}
@@ -741,6 +758,22 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
           {!compact && <span>Bounds</span>}
         </button>
 
+        {/* Clear active selection */}
+        {selectedObj && (
+          <button
+            type="button"
+            onClick={() => {
+              setStackMenuOpen(false);
+              onSelectObject(null);
+            }}
+            title="Clear selected element (Esc or click empty backdrop)"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11.5px] border bg-amber-500/15 text-amber-300 border-amber-500/35 hover:bg-amber-500/25 transition-colors shrink-0"
+          >
+            <X className="w-3 h-3" />
+            <span>Clear</span>
+          </button>
+        )}
+
         {/* Density 1x / 2x (Modern skins; 2x is walkit-only) */}
         {!summary.is_classic && (
           <div className="flex items-center bg-[#0b0e14] border border-[#222a3a] rounded-md p-0.5 text-[11px] font-mono-code">
@@ -885,6 +918,17 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               origX: pan.x,
               origY: pan.y,
             };
+            return;
+          }
+          // Left-clicking empty stage backdrop outside any skin window clears selection
+          if (
+            e.button === 0 &&
+            selectedObj &&
+            !(e.target as HTMLElement | null)?.closest("[data-stage-card]")
+          ) {
+            setStackMenuOpen(false);
+            setCtxMenu(null);
+            onSelectObject(null);
           }
         }}
         onMouseMove={(e) => {
@@ -1049,6 +1093,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
           >
             <Copy className="w-3.5 h-3.5 text-slate-400" />
             <span>Copy Element / Zone ID</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectObject(null);
+              setCtxMenu(null);
+            }}
+            className="w-full text-left px-3 py-1.5 text-slate-400 hover:text-amber-300 hover:bg-[#1e2738] flex items-center gap-2"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Clear Selection</span>
           </button>
 
           {ctxMenu.hits.length > 1 && (

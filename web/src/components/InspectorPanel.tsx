@@ -12,6 +12,7 @@ import {
   Paintbrush,
   Palette,
   Sparkles,
+  X,
 } from "lucide-react";
 import type { ObjectInspection, ProjectSummary } from "../types/studio";
 import { ALT_KEY_NAME, copyToClipboard } from "../lib/session";
@@ -26,6 +27,7 @@ interface InspectorPanelProps {
   onOpenThemeEditor: () => void;
   onOpenDocsTarget: (kind: "xml" | "classic" | "maki", target: string, zoneId?: string) => void;
   onEnablePickMode: () => void;
+  onClearSelection: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -39,6 +41,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onOpenThemeEditor,
   onOpenDocsTarget,
   onEnablePickMode,
+  onClearSelection,
   onNotify,
 }) => {
   const [newAttrKey, setNewAttrKey] = useState("");
@@ -51,17 +54,30 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <span className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
           Inspector
         </span>
-        {!summary.is_classic && (
-          <button
-            type="button"
-            onClick={onOpenThemeEditor}
-            title="Edit <gammaset> color themes"
-            className="flex items-center gap-1 text-[11px] text-amber-300 hover:text-amber-200 px-1.5 py-0.5 rounded hover:bg-[#1a2232]"
-          >
-            <Palette className="w-3 h-3" />
-            <span>Themes</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {inspection && (
+            <button
+              type="button"
+              onClick={onClearSelection}
+              title="Clear selected element (Esc)"
+              className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300 px-1.5 py-0.5 rounded hover:bg-[#1a2232]"
+            >
+              <X className="w-3 h-3" />
+              <span>Clear</span>
+            </button>
+          )}
+          {!summary.is_classic && (
+            <button
+              type="button"
+              onClick={onOpenThemeEditor}
+              title="Edit <gammaset> color themes"
+              className="flex items-center gap-1 text-[11px] text-amber-300 hover:text-amber-200 px-1.5 py-0.5 rounded hover:bg-[#1a2232]"
+            >
+              <Palette className="w-3 h-3" />
+              <span>Themes</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-4">

@@ -43,7 +43,7 @@ import { cpp } from "@codemirror/lang-cpp";
 import { tags as t } from "@lezer/highlight";
 import { AlertCircle, BookOpen, Code2, Cpu, FilePlus2, Lock, Play, Sparkles, X } from "lucide-react";
 
-import { MOD_KEY } from "../lib/session";
+import { MOD_KEY, loadUiPrefs, patchUiPrefs } from "../lib/session";
 import type { StudioClient } from "../lib/engine";
 import type { ProjectSummary } from "../types/studio";
 
@@ -516,7 +516,13 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
 
   const [dirtyMap, setDirtyMap] = useState<Record<string, boolean>>({});
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
-  const [makiViewMode, setMakiViewMode] = useState<"decompiled" | "bytecode">("decompiled");
+  const [makiViewMode, setMakiViewMode] = useState<"decompiled" | "bytecode">(
+    () => loadUiPrefs().codeMakiView || "decompiled"
+  );
+
+  useEffect(() => {
+    patchUiPrefs({ codeMakiView: makiViewMode });
+  }, [makiViewMode]);
 
   activePathRef.current = activePath;
 

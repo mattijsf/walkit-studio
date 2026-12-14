@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
-import { MOD_KEY } from "../lib/session";
+import { MOD_KEY, loadUiPrefs, patchUiPrefs } from "../lib/session";
 import type {
   FileEntry,
   ProjectSummary,
@@ -100,9 +100,17 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   onSelectLayer,
   onHoverLayer,
 }) => {
-  const [tab, setTab] = useState<"files" | "layers">("files");
+  const [tab, setTab] = useState<"files" | "layers">(
+    () => loadUiPrefs().explorerTab || "files"
+  );
   const [filter, setFilter] = useState("");
-  const [searchMode, setSearchMode] = useState<"name" | "content">("name");
+  const [searchMode, setSearchMode] = useState<"name" | "content">(
+    () => loadUiPrefs().explorerSearchMode || "name"
+  );
+
+  useEffect(() => {
+    patchUiPrefs({ explorerTab: tab, explorerSearchMode: searchMode });
+  }, [tab, searchMode]);
   const [newFileInput, setNewFileInput] = useState("");
   const [addingFile, setAddingFile] = useState(false);
   const [renamingPath, setRenamingPath] = useState<string | null>(null);

@@ -19,10 +19,13 @@ import {
   clearSession,
   downloadBytes,
   loadSession,
+  loadUiPrefs,
   normalizeMode,
   parseLaunchOptions,
+  patchUiPrefs,
   readHandoff,
   saveSession,
+  type SessionEditorState,
 } from "./lib/session";
 import type {
   ContainerInfo,
@@ -86,9 +89,11 @@ export const App: React.FC = () => {
 
   const [mode, setMode] = useState<StudioMode>("stage");
   const [currentTemplate, setCurrentTemplate] = useState("starter_2x");
-  const [densityScale, setDensityScale] = useState<1 | 2>(2);
-  const [pickMode, setPickMode] = useState(false);
-  const [showBounds, setShowBounds] = useState(false);
+  const [densityScale, setDensityScale] = useState<1 | 2>(
+    () => (loadUiPrefs().densityScale === 1 ? 1 : 2)
+  );
+  const [pickMode, setPickMode] = useState(() => loadUiPrefs().pickMode ?? false);
+  const [showBounds, setShowBounds] = useState(() => loadUiPrefs().showBounds ?? false);
   const [hideMain, setHideMain] = useState(false);
   const [appActive, setAppActive] = useState(true);
 
@@ -117,15 +122,43 @@ export const App: React.FC = () => {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 768
   );
-  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
-  const [leftOpen, setLeftOpen] = useState(
-    () => typeof window === "undefined" || window.innerWidth >= 768
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(
+    () => loadUiPrefs().mobileNoticeDismissed ?? false
   );
-  const [rightOpen, setRightOpen] = useState(
-    () => typeof window === "undefined" || window.innerWidth >= 1024
-  );
-  const [leftWidth, setLeftWidth] = useState(252);
-  const [rightWidth, setRightWidth] = useState(332);
+  const [leftOpen, setLeftOpen] = useState(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) return false;
+    return loadUiPrefs().leftOpen ?? true;
+  });
+  const [rightOpen, setRightOpen] = useState(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) return false;
+    const saved = loadUiPrefs().rightOpen;
+    if (typeof saved === "boolean") return saved;
+    return typeof window === "undefined" || window.innerWidth >= 1024;
+  });
+  const [leftWidth, setLeftWidth] = useState(() => loadUiPrefs().leftWidth ?? 252);
+  const [rightWidth, setRightWidth] = useState(() => loadUiPrefs().rightWidth ?? 332);
+
+  useEffect(() => {
+    patchUiPrefs({
+      densityScale,
+      pickMode,
+      showBounds,
+      mobileNoticeDismissed,
+      leftWidth,
+      rightWidth,
+      ...(isMobile ? {} : { leftOpen, rightOpen }),
+    });
+  }, [
+    densityScale,
+    pickMode,
+    showBounds,
+    mobileNoticeDismissed,
+    leftOpen,
+    rightOpen,
+    leftWidth,
+    rightWidth,
+    isMobile,
+  ]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -172,12 +205,14 @@ export const App: React.FC = () => {
     template: string;
     mode: StudioMode;
     activeFile: string;
+    editorState: SessionEditorState;
   }>({
     client: null,
     summary: null,
     template: "starter_2x",
     mode: "stage",
     activeFile: "",
+    editorState: {},
   });
   sessionSnapshotRef.current = {
     client,
@@ -188,6 +223,14 @@ export const App: React.FC = () => {
       mode === "paint"
         ? activeCursorFile || activePaintFile
         : activeCodeFile || activePaintFile,
+    editorState: {
+      openCodeTabs,
+      activeCodeFile,
+      activePaintFile,
+      activePaintZoneId,
+      activeCursorFile,
+      hideMain,
+    },
   };
 
   const notify = useCallback((msg: string) => {
@@ -212,6 +255,7 @@ export const App: React.FC = () => {
       mode?: StudioMode;
       activeFile?: string;
       sourceKey?: string;
+      editorState?: SessionEditorState;
     }) => {
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
@@ -230,7 +274,8 @@ export const App: React.FC = () => {
           override?.mode ?? snap.mode,
           override?.activeFile ?? snap.activeFile,
           bytes,
-          override?.sourceKey ?? sourceKeyRef.current
+          override?.sourceKey ?? sourceKeyRef.current,
+          override?.editorState ?? snap.editorState
         );
         setSaveLabel("Saved");
       } catch {
@@ -272,11 +317,20 @@ export const App: React.FC = () => {
     };
   }, [flushSessionSave]);
 
-  // Persist tab / active-file navigation so refresh lands back on the exact view you were editing
+  // Persist tab / open-tabs / active-file / zone state so refresh lands back on the exact editor view
   useEffect(() => {
     if (!sessionReadyRef.current) return;
-    scheduleSessionSave(500);
-  }, [mode, activePaintFile, activeCursorFile, activeCodeFile, scheduleSessionSave]);
+    scheduleSessionSave(400);
+  }, [
+    mode,
+    openCodeTabs,
+    activeCodeFile,
+    activePaintFile,
+    activePaintZoneId,
+    activeCursorFile,
+    hideMain,
+    scheduleSessionSave,
+  ]);
 
   const syncProjectState = useCallback(
     (c: StudioClient, nextSummary: ProjectSummary, resetFiles = false) => {
@@ -334,6 +388,7 @@ export const App: React.FC = () => {
               : null;
 
         let restoredFromSession = false;
+        let restoredEditorState: SessionEditorState | undefined;
         let resolvedSourceKey = launchSourceKey || "default";
 
         const wasmPromise = bootStudioClient();
@@ -348,6 +403,7 @@ export const App: React.FC = () => {
 
             if (canRestoreSaved && saved) {
               restoredFromSession = true;
+              restoredEditorState = saved.editorState;
               resolvedSourceKey = saved.sourceKey || launchSourceKey || "default";
               setBootStatus(`Restoring previous session (${saved.name})...`);
               skinName = saved.name;
@@ -417,12 +473,41 @@ export const App: React.FC = () => {
 
         const defText = pickDefaultTextFile(initialSummary);
         const defImg = pickDefaultImageFile(initialSummary);
-        let initialCode = defText;
-        let initialPaint = defImg;
-        let initialCursor: string | null = null;
-        setActiveCodeFile(defText);
-        setOpenCodeTabs(defText ? [defText] : []);
-        setActivePaintFile(defImg);
+        const fileExists = (p?: string | null) =>
+          !!p && initialSummary.files.some((f) => f.path.toLowerCase() === p.toLowerCase());
+        const exactPath = (p: string) =>
+          initialSummary.files.find((f) => f.path.toLowerCase() === p.toLowerCase())?.path || p;
+
+        let initialCode =
+          restoredEditorState?.activeCodeFile && fileExists(restoredEditorState.activeCodeFile)
+            ? exactPath(restoredEditorState.activeCodeFile)
+            : defText;
+        let initialTabs =
+          restoredEditorState?.openCodeTabs && restoredEditorState.openCodeTabs.length > 0
+            ? restoredEditorState.openCodeTabs.filter((p) => fileExists(p)).map(exactPath)
+            : initialCode
+              ? [initialCode]
+              : [];
+        if (initialCode && !initialTabs.includes(initialCode)) {
+          initialTabs = [...initialTabs, initialCode];
+        }
+        let initialPaint =
+          restoredEditorState?.activePaintFile && fileExists(restoredEditorState.activePaintFile)
+            ? exactPath(restoredEditorState.activePaintFile)
+            : defImg;
+        let initialCursor: string | null =
+          restoredEditorState?.activeCursorFile && fileExists(restoredEditorState.activeCursorFile)
+            ? exactPath(restoredEditorState.activeCursorFile)
+            : null;
+        const initialZoneId = restoredEditorState?.activePaintZoneId ?? null;
+        const initialHideMain = restoredEditorState?.hideMain ?? false;
+
+        setActiveCodeFile(initialCode);
+        setOpenCodeTabs(initialTabs);
+        setActivePaintFile(initialPaint);
+        setActivePaintZoneId(initialZoneId);
+        setActiveCursorFile(initialCursor);
+        setHideMain(initialHideMain);
 
         if (targetFile) {
           const match = initialSummary.files.find(
@@ -442,9 +527,10 @@ export const App: React.FC = () => {
             } else {
               initialCode = match.path;
               setActiveCodeFile(match.path);
-              setOpenCodeTabs((prev) =>
-                prev.includes(match.path) ? prev : [...prev, match.path]
-              );
+              if (!initialTabs.includes(match.path)) {
+                initialTabs = [...initialTabs, match.path];
+              }
+              setOpenCodeTabs(initialTabs);
               if (!targetMode) targetMode = "code";
             }
           }
@@ -464,6 +550,14 @@ export const App: React.FC = () => {
             mode: resolvedMode,
             activeFile: initialActive,
             sourceKey: resolvedSourceKey,
+            editorState: {
+              openCodeTabs: initialTabs,
+              activeCodeFile: initialCode,
+              activePaintFile: initialPaint,
+              activePaintZoneId: initialZoneId,
+              activeCursorFile: initialCursor,
+              hideMain: initialHideMain,
+            },
           });
         }
       } catch (e) {
@@ -1230,6 +1324,7 @@ export const App: React.FC = () => {
                     setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
                   }
                   onEnablePickMode={() => setPickMode(true)}
+                  onClearSelection={() => setInspection(null)}
                   onNotify={notify}
                 />
               ) : (

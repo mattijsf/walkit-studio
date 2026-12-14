@@ -30,7 +30,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
-import { ALT_KEY, MOD_KEY } from "../lib/session";
+import { ALT_KEY, MOD_KEY, loadUiPrefs, patchUiPrefs } from "../lib/session";
 import { copyToClipboard } from "../lib/session";
 import { useViewportGestures } from "../lib/useViewportGestures";
 import type { ImageInfo, ProjectSummary, SpriteZone } from "../types/studio";
@@ -174,20 +174,54 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [pixelLoadSeq, setPixelLoadSeq] = useState(0);
-  const [tool, setTool] = useState<PaintTool>("pencil");
-  const [brushSize, setBrushSize] = useState(1);
-  const [colorHex, setColorHex] = useState("#4AE3B5");
-  const [colorAlpha, setColorAlpha] = useState(255);
+  const [tool, setTool] = useState<PaintTool>(
+    () => (loadUiPrefs().paintTool as PaintTool) || "pencil"
+  );
+  const [brushSize, setBrushSize] = useState(() => loadUiPrefs().paintBrushSize ?? 1);
+  const [colorHex, setColorHex] = useState(() => loadUiPrefs().paintColorHex || "#4AE3B5");
+  const [colorAlpha, setColorAlpha] = useState(() => loadUiPrefs().paintColorAlpha ?? 255);
   const [classicMagentaErase, setClassicMagentaErase] = useState(false);
-  const [recentColors, setRecentColors] = useState<string[]>(["#4AE3B5", "#FBBF24", "#FFFFFF", "#000000"]);
+  const [recentColors, setRecentColors] = useState<string[]>(
+    () => loadUiPrefs().paintRecentColors || ["#4AE3B5", "#FBBF24", "#FFFFFF", "#000000"]
+  );
   const [zoom, setZoom] = useState(4);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [showGrid, setShowGrid] = useState(true);
-  const [zoneOverlay, setZoneOverlay] = useState<ZoneOverlayMode>("all");
+  const [showGrid, setShowGrid] = useState(() => loadUiPrefs().paintShowGrid ?? true);
+  const [zoneOverlay, setZoneOverlay] = useState<ZoneOverlayMode>(
+    () => (loadUiPrefs().paintZoneOverlay as ZoneOverlayMode) || "all"
+  );
   const [activeZoneId, setActiveZoneId] = useState<string | null>(initialZoneId ?? null);
-  const [lockToZone, setLockToZone] = useState(false);
-  const [symH, setSymH] = useState(false);
-  const [symV, setSymV] = useState(false);
+  const [lockToZone, setLockToZone] = useState(
+    () => initialLockZone ?? loadUiPrefs().paintLockToZone ?? false
+  );
+  const [symH, setSymH] = useState(() => loadUiPrefs().paintSymH ?? false);
+  const [symV, setSymV] = useState(() => loadUiPrefs().paintSymV ?? false);
+
+  useEffect(() => {
+    patchUiPrefs({
+      paintTool: tool,
+      paintBrushSize: brushSize,
+      paintColorHex: colorHex,
+      paintColorAlpha: colorAlpha,
+      paintRecentColors: recentColors,
+      paintShowGrid: showGrid,
+      paintZoneOverlay: zoneOverlay,
+      paintLockToZone: lockToZone,
+      paintSymH: symH,
+      paintSymV: symV,
+    });
+  }, [
+    tool,
+    brushSize,
+    colorHex,
+    colorAlpha,
+    recentColors,
+    showGrid,
+    zoneOverlay,
+    lockToZone,
+    symH,
+    symV,
+  ]);
   const [hoverPx, setHoverPx] = useState<{
     x: number;
     y: number;

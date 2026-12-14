@@ -21,7 +21,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
-import { copyToClipboard } from "../lib/session";
+import { copyToClipboard, loadUiPrefs, patchUiPrefs } from "../lib/session";
 import type { DrawCmdInfo, ProjectSummary, Rect, WindowInfo } from "../types/studio";
 
 interface DebugStudioProps {
@@ -56,10 +56,18 @@ export const DebugStudio: React.FC<DebugStudioProps> = ({
   onNotify,
   frameVersion,
 }) => {
-  const [tab, setTab] = useState<"draw" | "validate" | "maki" | "console">("draw");
+  const [tab, setTab] = useState<"draw" | "validate" | "maki" | "console">(
+    () => loadUiPrefs().debugTab || "draw"
+  );
   const [selectedWinId, setSelectedWinId] = useState<number>(windows[0]?.id ?? 1);
   const [selectedScript, setSelectedScript] = useState<string>("");
-  const [makiCodeView, setMakiCodeView] = useState<"decompiled" | "bytecode">("decompiled");
+  const [makiCodeView, setMakiCodeView] = useState<"decompiled" | "bytecode">(
+    () => loadUiPrefs().debugMakiView || "decompiled"
+  );
+
+  useEffect(() => {
+    patchUiPrefs({ debugTab: tab, debugMakiView: makiCodeView });
+  }, [tab, makiCodeView]);
   const [consoleTick, setConsoleTick] = useState(0);
 
   // Draw List Inspector state
