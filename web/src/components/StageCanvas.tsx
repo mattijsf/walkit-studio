@@ -565,139 +565,183 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
           )}
 
           {/* Hovered Element Box */}
-          {hoveredNode && (
-            <div
-              style={{
-                left: hoveredNode.rect.left * cardZoom,
-                top: hoveredNode.rect.top * cardZoom,
-                width: Math.max(2, hoveredNode.rect.width * cardZoom),
-                height: Math.max(2, hoveredNode.rect.height * cardZoom),
-              }}
-              className="pointer-events-none absolute border border-[#4ae3b5] bg-[#4ae3b5]/15 z-20"
-            >
-              <div className="absolute -top-5 left-0 whitespace-nowrap bg-[#0d141c] border border-[#4ae3b5]/70 text-[#6bf0c6] text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow-lg">
-                {hoveredNode.id || hoveredNode.tag} · {hoveredNode.rect.width}×
-                {hoveredNode.rect.height}
-                {hoverCount && hoverCount.windowId === win.id && hoverCount.count > 1 && (
-                  <span className="ml-1.5 text-slate-400">+{hoverCount.count - 1}</span>
-                )}
+          {hoveredNode && (() => {
+            const boxLeft = hoveredNode.rect.left * cardZoom;
+            const boxTop = hoveredNode.rect.top * cardZoom;
+            const boxW = Math.max(2, hoveredNode.rect.width * cardZoom);
+            const boxH = Math.max(2, hoveredNode.rect.height * cardZoom);
+            const alignRight = boxLeft + boxW / 2 > dispW / 2;
+            const placeBelow = boxTop < 22;
+            const maxPillW = Math.max(
+              96,
+              Math.floor(alignRight ? Math.min(dispW, boxLeft + boxW) : dispW - boxLeft)
+            );
+            return (
+              <div
+                style={{
+                  left: boxLeft,
+                  top: boxTop,
+                  width: boxW,
+                  height: boxH,
+                }}
+                className="pointer-events-none absolute border border-[#4ae3b5] bg-[#4ae3b5]/15 z-20"
+              >
+                <div
+                  style={{ maxWidth: maxPillW }}
+                  className={`absolute ${placeBelow ? "top-full mt-0.5" : "-top-5"} ${
+                    alignRight ? "right-0" : "left-0"
+                  } inline-flex items-center whitespace-nowrap bg-[#0d141c] border border-[#4ae3b5]/70 text-[#6bf0c6] text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow-lg`}
+                >
+                  <span className="truncate">
+                    {hoveredNode.id || hoveredNode.tag} · {hoveredNode.rect.width}×
+                    {hoveredNode.rect.height}
+                  </span>
+                  {hoverCount && hoverCount.windowId === win.id && hoverCount.count > 1 && (
+                    <span className="ml-1.5 text-slate-400 shrink-0">
+                      +{hoverCount.count - 1}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Selected Element Box */}
-          {selectedNode && (
-            <div
-              style={{
-                left: selectedNode.rect.left * cardZoom,
-                top: selectedNode.rect.top * cardZoom,
-                width: Math.max(2, selectedNode.rect.width * cardZoom),
-                height: Math.max(2, selectedNode.rect.height * cardZoom),
-              }}
-              className={`pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 ${
-                stackMenuOpen ? "z-40" : "z-20"
-              }`}
-            >
-              <div className="pointer-events-auto absolute -bottom-5 left-0 inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow">
-                <span>
-                  {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
-                  {selectedNode.rect.top} · {selectedNode.rect.width}×
-                  {selectedNode.rect.height})
-                </span>
-                {activeStack && (
+          {selectedNode && (() => {
+            const boxLeft = selectedNode.rect.left * cardZoom;
+            const boxTop = selectedNode.rect.top * cardZoom;
+            const boxW = Math.max(2, selectedNode.rect.width * cardZoom);
+            const boxH = Math.max(2, selectedNode.rect.height * cardZoom);
+            const alignRight = boxLeft + boxW / 2 > dispW / 2;
+            const placeAbove = boxTop + boxH > dispH - 24;
+            const maxPillW = Math.max(
+              140,
+              Math.floor(alignRight ? Math.min(dispW, boxLeft + boxW) : dispW - boxLeft)
+            );
+            return (
+              <div
+                style={{
+                  left: boxLeft,
+                  top: boxTop,
+                  width: boxW,
+                  height: boxH,
+                }}
+                className={`pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 ${
+                  stackMenuOpen ? "z-40" : "z-20"
+                }`}
+              >
+                <div
+                  style={{ maxWidth: maxPillW }}
+                  className={`pointer-events-auto absolute ${
+                    placeAbove ? "-top-5" : "-bottom-5"
+                  } ${
+                    alignRight ? "right-0" : "left-0"
+                  } inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow`}
+                >
+                  <span className="truncate">
+                    {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
+                    {selectedNode.rect.top} · {selectedNode.rect.width}×
+                    {selectedNode.rect.height})
+                  </span>
+                  {activeStack && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStackMenuOpen((v) => !v);
+                      }}
+                      title="Overlapping zones at this point (smallest first). Click to pick another zone, or click the same spot again to cycle."
+                      className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-black/15 hover:bg-black/25 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Layers className="w-2.5 h-2.5" />
+                      <span>
+                        {activeStackIdx + 1}/{activeStack.hits.length}
+                      </span>
+                      <ChevronDown className="w-2.5 h-2.5" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setStackMenuOpen((v) => !v);
+                      setStackMenuOpen(false);
+                      onSelectObject(null);
                     }}
-                    title="Overlapping zones at this point (smallest first). Click to pick another zone, or click the same spot again to cycle."
-                    className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-black/15 hover:bg-black/25 transition-colors cursor-pointer"
+                    title="Clear selection (Esc)"
+                    aria-label="Clear selection"
+                    className="p-0.5 rounded hover:bg-black/15 transition-colors cursor-pointer shrink-0"
                   >
-                    <Layers className="w-2.5 h-2.5" />
-                    <span>
-                      {activeStackIdx + 1}/{activeStack.hits.length}
-                    </span>
-                    <ChevronDown className="w-2.5 h-2.5" />
+                    <X className="w-2.5 h-2.5" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setStackMenuOpen(false);
-                    onSelectObject(null);
-                  }}
-                  title="Clear selection (Esc)"
-                  aria-label="Clear selection"
-                  className="p-0.5 rounded hover:bg-black/15 transition-colors cursor-pointer"
-                >
-                  <X className="w-2.5 h-2.5" />
-                </button>
-              </div>
-
-              {/* Overlapping Zones Picker Dropdown */}
-              {activeStack && stackMenuOpen && (
-                <div
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseLeave={() => onHoverObject(null)}
-                  className="pointer-events-auto absolute top-full mt-6 left-0 z-40 w-64 max-h-56 overflow-y-auto bg-[#141923] border border-[#2e394f] rounded-lg shadow-2xl py-1 text-[11px] font-sans"
-                >
-                  <div className="px-2.5 py-1 border-b border-[#222a3a] flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
-                    <span>Overlapping zones ({activeStack.hits.length})</span>
-                    <span className="normal-case tracking-normal text-slate-500">
-                      smallest first
-                    </span>
-                  </div>
-                  {activeStack.hits.map((cand) => {
-                    const isCurrent = cand.obj_id === selectedNode.obj_id;
-                    return (
-                      <button
-                        key={cand.obj_id}
-                        type="button"
-                        onMouseEnter={() =>
-                          onHoverObject({ windowId: win.id, objId: cand.obj_id })
-                        }
-                        onClick={() => {
-                          onSelectObject(client.inspectObject(win.id, cand.obj_id));
-                          onHoverObject(null);
-                          setStackMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-2.5 py-1.5 flex items-center gap-1.5 transition-colors ${
-                          isCurrent
-                            ? "bg-amber-400/15 text-amber-200"
-                            : "text-slate-200 hover:bg-[#1e2738]"
-                        }`}
-                      >
-                        <span className="shrink-0 font-mono-code text-[9.5px] px-1 py-0 rounded bg-[#0c1018] border border-[#263044] text-teal-300">
-                          {cand.tag}
-                        </span>
-                        <span className="truncate font-mono-code text-[11px] flex-1">
-                          {formatCandidateLabel(cand)}
-                        </span>
-                        {cand.ghost && (
-                          <span className="shrink-0 text-[9px] px-1 rounded bg-slate-700/60 text-slate-400">
-                            ghost
-                          </span>
-                        )}
-                        {cand.is_container && (
-                          <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/20 text-indigo-300">
-                            group
-                          </span>
-                        )}
-                        <span className="shrink-0 font-mono-code text-[10px] text-slate-500">
-                          {cand.rect.width}×{cand.rect.height}
-                        </span>
-                      </button>
-                    );
-                  })}
                 </div>
-              )}
-            </div>
-          )}
+
+                {/* Overlapping Zones Picker Dropdown */}
+                {activeStack && stackMenuOpen && (
+                  <div
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseLeave={() => onHoverObject(null)}
+                    className={`pointer-events-auto absolute ${
+                      placeAbove ? "bottom-full mb-6" : "top-full mt-6"
+                    } ${
+                      alignRight ? "right-0" : "left-0"
+                    } z-40 w-64 max-w-[calc(100vw-24px)] max-h-56 overflow-y-auto bg-[#141923] border border-[#2e394f] rounded-lg shadow-2xl py-1 text-[11px] font-sans`}
+                  >
+                    <div className="px-2.5 py-1 border-b border-[#222a3a] flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                      <span>Overlapping zones ({activeStack.hits.length})</span>
+                      <span className="normal-case tracking-normal text-slate-500">
+                        smallest first
+                      </span>
+                    </div>
+                    {activeStack.hits.map((cand) => {
+                      const isCurrent = cand.obj_id === selectedNode.obj_id;
+                      return (
+                        <button
+                          key={cand.obj_id}
+                          type="button"
+                          onMouseEnter={() =>
+                            onHoverObject({ windowId: win.id, objId: cand.obj_id })
+                          }
+                          onClick={() => {
+                            onSelectObject(client.inspectObject(win.id, cand.obj_id));
+                            onHoverObject(null);
+                            setStackMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-2.5 py-1.5 flex items-center gap-1.5 transition-colors ${
+                            isCurrent
+                              ? "bg-amber-400/15 text-amber-200"
+                              : "text-slate-200 hover:bg-[#1e2738]"
+                          }`}
+                        >
+                          <span className="shrink-0 font-mono-code text-[9.5px] px-1 py-0 rounded bg-[#0c1018] border border-[#263044] text-teal-300">
+                            {cand.tag}
+                          </span>
+                          <span className="truncate font-mono-code text-[11px] flex-1">
+                            {formatCandidateLabel(cand)}
+                          </span>
+                          {cand.ghost && (
+                            <span className="shrink-0 text-[9px] px-1 rounded bg-slate-700/60 text-slate-400">
+                              ghost
+                            </span>
+                          )}
+                          {cand.is_container && (
+                            <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/20 text-indigo-300">
+                              group
+                            </span>
+                          )}
+                          <span className="shrink-0 font-mono-code text-[10px] text-slate-500">
+                            {cand.rect.width}×{cand.rect.height}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
     );
