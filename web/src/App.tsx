@@ -1,0 +1,1250 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  PanelLeft,
+  PanelRight,
+  RotateCcw,
+  Upload,
+} from "lucide-react";
+
+import { bootStudioClient, type StudioClient } from "./lib/engine";
+import {
+  clearSession,
+  downloadBytes,
+  loadSession,
+  normalizeMode,
+  parseLaunchOptions,
+  readHandoff,
+  saveSession,
+} from "./lib/session";
+import type {
+  ContainerInfo,
+  ObjectInspection,
+  PlayerState,
+  ProjectSummary,
+  Rect,
+  StudioMode,
+  TemplateEntry,
+  TreeNode,
+} from "./types/studio";
+
+import { TopBar } from "./components/TopBar";
+import { FileExplorer } from "./components/FileExplorer";
+import { StageCanvas } from "./components/StageCanvas";
+import { InspectorPanel } from "./components/InspectorPanel";
+import { PixelStudio } from "./components/PixelStudio";
+import { CursorStudio } from "./components/CursorStudio";
+import { CodeStudio } from "./components/CodeStudio";
+import { DebugStudio } from "./components/DebugStudio";
+import { CommandPalette } from "./components/CommandPalette";
+import { ThemeEditorModal } from "./components/ThemeEditorModal";
+import { DocsModal } from "./components/DocsModal";
+import { OpenUrlModal } from "./components/OpenUrlModal";
+
+function pickDefaultTextFile(summary: ProjectSummary): string {
+  const names = summary.files.map((f) => f.path);
+  return (
+    names.find((p) => p.toLowerCase() === "skin.xml") ||
+    names.find((p) => p.toLowerCase() === "viscolor.txt") ||
+    names.find((p) => p.toLowerCase() === "pledit.txt") ||
+    summary.files.find(
+      (f) => f.kind === "xml" || f.kind === "maki" || f.kind === "config" || f.kind === "text"
+    )?.path ||
+    ""
+  );
+}
+
+function pickDefaultImageFile(summary: ProjectSummary): string {
+  const imgs = summary.files.filter((f) => f.kind === "image" && !f.is_hi_dpi);
+  if (summary.is_classic) {
+    return (
+      imgs.find((f) => f.path.toLowerCase() === "cbuttons.bmp")?.path ||
+      imgs.find((f) => f.path.toLowerCase() === "main.bmp")?.path ||
+      imgs[0]?.path ||
+      ""
+    );
+  }
+  return imgs[0]?.path || "";
+}
+
+export const App: React.FC = () => {
+  const [client, setClient] = useState<StudioClient | null>(null);
+  const [bootStatus, setBootStatus] = useState("Loading walkit engine & WebAssembly core...");
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  const [templates, setTemplates] = useState<TemplateEntry[]>([]);
+  const [summary, setSummary] = useState<ProjectSummary | null>(null);
+  const [playerState, setPlayerState] = useState<PlayerState | null>(null);
+  const [windowTrees, setWindowTrees] = useState<Record<number, TreeNode | null>>({});
+
+  const [mode, setMode] = useState<StudioMode>("stage");
+  const [currentTemplate, setCurrentTemplate] = useState("starter_2x");
+  const [densityScale, setDensityScale] = useState<1 | 2>(2);
+  const [pickMode, setPickMode] = useState(false);
+  const [showBounds, setShowBounds] = useState(false);
+  const [hideMain, setHideMain] = useState(false);
+  const [appActive, setAppActive] = useState(true);
+
+  // Active files across editors
+  const [activeCodeFile, setActiveCodeFile] = useState("");
+  const [openCodeTabs, setOpenCodeTabs] = useState<string[]>([]);
+  const [codeJumpLine, setCodeJumpLine] = useState<number | null>(null);
+  const [activePaintFile, setActivePaintFile] = useState("");
+  const [activePaintZoneId, setActivePaintZoneId] = useState<string | null>(null);
+  const [activePaintLockZone, setActivePaintLockZone] = useState(false);
+  const [activeCursorFile, setActiveCursorFile] = useState<string | null>(null);
+
+  // Live selection & hover
+  const [inspection, setInspection] = useState<ObjectInspection | null>(null);
+  const [hoveredObj, setHoveredObj] = useState<{ windowId: number; objId: number } | null>(null);
+  const [highlightDrawRect, setHighlightDrawRect] = useState<{
+    windowId: number;
+    rect: Rect;
+  } | null>(null);
+  const [replayLimit, setReplayLimit] = useState<{
+    windowId: number;
+    maxCmds: number;
+  } | null>(null);
+
+  // Collapsible resizable panels
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [leftWidth, setLeftWidth] = useState(252);
+  const [rightWidth, setRightWidth] = useState(332);
+
+  // Modals
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [themeEditorOpen, setThemeEditorOpen] = useState(false);
+  const [urlModalOpen, setUrlModalOpen] = useState(false);
+  const [docsModal, setDocsModal] = useState<{
+    open: boolean;
+    tab: "xml" | "maki" | "classic" | "cursors";
+    query: string;
+    zoneId: string;
+  }>({ open: false, tab: "xml", query: "", zoneId: "" });
+
+  // Drag-and-drop overlay & toast
+  const [dragActive, setDragActive] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [saveLabel, setSaveLabel] = useState("Saved");
+  const [frameVersion, setFrameVersion] = useState(0);
+  const [projectRev, setProjectRev] = useState(0);
+  const [preferProjectUndo, setPreferProjectUndo] = useState(true);
+
+  const archiveInputRef = useRef<HTMLInputElement>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const refreshTreesFromClient = useCallback((c: StudioClient, s: ProjectSummary) => {
+    const nextTrees: Record<number, TreeNode | null> = {};
+    for (const w of s.windows) {
+      nextTrees[w.id] = c.windowTree(w.id);
+    }
+    setWindowTrees(nextTrees);
+  }, []);
+
+  const scheduleSessionSave = useCallback(
+    (c: StudioClient, s: ProjectSummary, tpl: string, curMode: StudioMode, curFile: string) => {
+      setSaveLabel("Saving...");
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const bytes = c.exportSessionZip();
+          await saveSession(s.name, tpl, curMode, curFile, bytes);
+          setSaveLabel("Saved");
+        } catch {
+          setSaveLabel("Unsaved");
+        }
+      }, 900);
+    },
+    []
+  );
+
+  const syncProjectState = useCallback(
+    (c: StudioClient, nextSummary: ProjectSummary, resetFiles = false) => {
+      setSummary(nextSummary);
+      setPlayerState(c.playerState());
+      refreshTreesFromClient(c, nextSummary);
+      setFrameVersion((v) => v + 1);
+      if (resetFiles) {
+        const defText = pickDefaultTextFile(nextSummary);
+        const defImg = pickDefaultImageFile(nextSummary);
+        setActiveCodeFile(defText);
+        setOpenCodeTabs(defText ? [defText] : []);
+        setActivePaintFile(defImg);
+        setActivePaintZoneId(null);
+        setActiveCursorFile(null);
+        setInspection(null);
+        setHoveredObj(null);
+        setHideMain(false);
+      }
+      scheduleSessionSave(
+        c,
+        nextSummary,
+        currentTemplate,
+        mode,
+        mode === "paint" ? activePaintFile : activeCodeFile
+      );
+    },
+    [refreshTreesFromClient, scheduleSessionSave, currentTemplate, mode, activePaintFile, activeCodeFile]
+  );
+
+  // Boot WASM engine + handle URL params / handoff / IndexedDB restore
+  useEffect(() => {
+    let cancelled = false;
+    async function boot() {
+      try {
+        const opts = parseLaunchOptions();
+        if (opts.resetSession) {
+          await clearSession();
+        }
+
+        let handoff = opts.handoffKey ? readHandoff(opts.handoffKey) : null;
+        let targetMode = opts.mode || handoff?.mode;
+        let targetFile = opts.file || handoff?.file;
+        let targetTemplate = opts.template || handoff?.template;
+        let skinName = opts.explicitName || handoff?.name;
+        let skinBytes = handoff?.bytes;
+        const fileContent = handoff?.fileContent;
+
+        const wasmPromise = bootStudioClient();
+        let remoteBytesPromise: Promise<void> = Promise.resolve();
+
+        if (!skinBytes && opts.skinUrl) {
+          setBootStatus(`Fetching ${opts.explicitName || opts.skinUrl}...`);
+          remoteBytesPromise = (async () => {
+            const res = await fetch(opts.skinUrl!);
+            if (!res.ok) {
+              throw new Error(
+                `Failed to fetch skin (${res.status} ${res.statusText}): ${opts.skinUrl}`
+              );
+            }
+            const buf = await res.arrayBuffer();
+            const cleanPath = opts.skinUrl!.split("?")[0].split("#")[0];
+            const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
+            skinName = opts.explicitName || decodeURIComponent(seg || "skin.wal");
+            skinBytes = new Uint8Array(buf);
+          })();
+        } else if (!skinBytes && !targetTemplate && !opts.resetSession) {
+          remoteBytesPromise = (async () => {
+            const saved = await loadSession();
+            if (saved && saved.zipBytes && saved.zipBytes.length > 0) {
+              setBootStatus(`Restoring previous session (${saved.name})...`);
+              skinName = saved.name;
+              skinBytes = new Uint8Array(saved.zipBytes);
+              if (!targetMode) targetMode = normalizeMode(saved.mode);
+              if (!targetFile && saved.activeFile) targetFile = saved.activeFile;
+              if (saved.template) targetTemplate = saved.template;
+            }
+          })();
+        }
+
+        const [c] = await Promise.all([wasmPromise, remoteBytesPromise]);
+        if (cancelled) return;
+
+        setTemplates(c.getTemplates());
+
+        let initialSummary: ProjectSummary;
+        if (skinBytes && skinBytes.length > 0) {
+          initialSummary = c.loadArchive(skinName || "skin.wal", skinBytes);
+        } else if (targetTemplate) {
+          setCurrentTemplate(targetTemplate);
+          initialSummary = c.loadTemplate(targetTemplate);
+        } else {
+          initialSummary = c.summary();
+        }
+
+        // Apply handoff fileContent override (e.g. from Docs Classic Config Editor)
+        if (fileContent && targetFile) {
+          initialSummary = c.writeText(targetFile, fileContent, true);
+        }
+
+        if (cancelled) return;
+        setClient(c);
+        setSummary(initialSummary);
+        setPlayerState(c.playerState());
+        refreshTreesFromClient(c, initialSummary);
+
+        const defText = pickDefaultTextFile(initialSummary);
+        const defImg = pickDefaultImageFile(initialSummary);
+        setActiveCodeFile(defText);
+        setOpenCodeTabs(defText ? [defText] : []);
+        setActivePaintFile(defImg);
+
+        if (targetFile) {
+          const match = initialSummary.files.find(
+            (f) => f.path.toLowerCase() === targetFile!.toLowerCase()
+          );
+          if (match) {
+            if (match.kind === "image") {
+              setActivePaintFile(match.path);
+              setActiveCursorFile(null);
+              if (!targetMode) targetMode = "paint";
+            } else if (match.kind === "cursor") {
+              setActiveCursorFile(match.path);
+              if (!targetMode) targetMode = "paint";
+            } else {
+              setActiveCodeFile(match.path);
+              setOpenCodeTabs((prev) =>
+                prev.includes(match.path) ? prev : [...prev, match.path]
+              );
+              if (!targetMode) targetMode = "code";
+            }
+          }
+        }
+        if (targetMode) setMode(targetMode);
+      } catch (e) {
+        if (!cancelled) {
+          setBootError(String(e instanceof Error ? e.stack || e.message : e));
+        }
+      }
+    }
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshTreesFromClient]);
+
+  // 60fps Live Runtime Animation Loop
+  useEffect(() => {
+    if (!client) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    let lastUiSync = 0;
+
+    const loop = (now: number) => {
+      const dt = Math.min(60, Math.max(0, now - lastTs));
+      lastTs = now;
+      const changed = client.tick(dt);
+      if (changed) {
+        setFrameVersion((v) => v + 1);
+      }
+      if (now - lastUiSync > 250) {
+        lastUiSync = now;
+        setPlayerState(client.playerState());
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [client]);
+
+  const applyProjectUndoRedo = useCallback(
+    (dir: "undo" | "redo"): boolean => {
+      if (!client || !summary) return false;
+      if (dir === "undo" && !summary.can_undo_project) return false;
+      if (dir === "redo" && !summary.can_redo_project) return false;
+      try {
+        const prevPaths = new Set(summary.files.map((f) => f.path));
+        const res = dir === "undo" ? client.undoProject() : client.redoProject();
+        const next = res.summary;
+        syncProjectState(client, next, false);
+        setProjectRev((r) => r + 1);
+        setPreferProjectUndo(true);
+
+        const nextPaths = new Set(next.files.map((f) => f.path));
+        const addedFiles = next.files.filter((f) => !prevPaths.has(f.path));
+
+        setOpenCodeTabs((prev) => prev.filter((p) => nextPaths.has(p)));
+
+        const restoredImg = addedFiles.find((f) => f.kind === "image");
+        const restoredCursor = addedFiles.find((f) => f.kind === "cursor");
+        const restoredText = addedFiles.find(
+          (f) => f.kind === "xml" || f.kind === "maki" || f.kind === "config" || f.kind === "text"
+        );
+
+        if (restoredImg) {
+          setActiveCursorFile(null);
+          setActivePaintFile(restoredImg.path);
+        } else if (activePaintFile && !nextPaths.has(activePaintFile)) {
+          setActivePaintFile(pickDefaultImageFile(next));
+        }
+
+        if (restoredCursor) {
+          setActiveCursorFile(restoredCursor.path);
+        } else if (activeCursorFile && !nextPaths.has(activeCursorFile)) {
+          setActiveCursorFile(null);
+        }
+
+        if (restoredText) {
+          setActiveCodeFile(restoredText.path);
+          setOpenCodeTabs((prev) =>
+            prev.includes(restoredText.path) ? prev : [...prev, restoredText.path]
+          );
+        } else if (activeCodeFile && !nextPaths.has(activeCodeFile)) {
+          setActiveCodeFile(pickDefaultTextFile(next));
+        }
+
+        notify(`${dir === "undo" ? "Undid" : "Redid"}: ${res.label}`);
+        return true;
+      } catch (e) {
+        notify(String(e));
+        return false;
+      }
+    },
+    [client, summary, activePaintFile, activeCursorFile, activeCodeFile, syncProjectState, notify]
+  );
+
+  // Global keyboard shortcuts (Cmd+K, Cmd+Z/Shift+Z, Alt+1..4, I/V on stage)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      const targetEl = e.target as HTMLElement | null;
+      const inEditable =
+        targetEl instanceof HTMLInputElement ||
+        targetEl instanceof HTMLTextAreaElement ||
+        !!targetEl?.isContentEditable ||
+        !!targetEl?.closest?.(".cm-editor");
+      if (!inEditable && (e.metaKey || e.ctrlKey)) {
+        const k = e.key.toLowerCase();
+        // PixelStudio handles its own coordinated Cmd+Z/Shift+Z when painting an image
+        const pixelOwnsUndo = mode === "paint" && !activeCursorFile;
+        if (!pixelOwnsUndo && (k === "z" || k === "y")) {
+          const isRedo = k === "y" || e.shiftKey;
+          if (applyProjectUndoRedo(isRedo ? "redo" : "undo")) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+      if (e.altKey && !e.metaKey && !e.ctrlKey) {
+        if (e.key === "1") {
+          e.preventDefault();
+          setMode("stage");
+        } else if (e.key === "2") {
+          e.preventDefault();
+          setMode("paint");
+        } else if (e.key === "3") {
+          e.preventDefault();
+          setMode("code");
+        } else if (e.key === "4") {
+          e.preventDefault();
+          setMode("debug");
+        }
+      }
+      if (
+        mode === "stage" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !inEditable
+      ) {
+        if (e.key.toLowerCase() === "v") setPickMode(true);
+        else if (e.key.toLowerCase() === "i") setPickMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, activeCursorFile, applyProjectUndoRedo]);
+
+  // Open any file in the right studio mode automatically
+  const openFile = useCallback(
+    (path: string, line?: number) => {
+      if (!summary) return;
+      const match =
+        summary.files.find((f) => f.path.toLowerCase() === path.toLowerCase()) ||
+        summary.files.find(
+          (f) => f.path.split("/").pop()?.toLowerCase() === path.split("/").pop()?.toLowerCase()
+        );
+      const actualPath = match?.path || path;
+      const lc = actualPath.toLowerCase();
+
+      if (match?.kind === "image" || /\.(png|bmp|gif|jpe?g)$/i.test(lc)) {
+        setActiveCursorFile(null);
+        setActivePaintFile(actualPath);
+        setActivePaintZoneId(null);
+        setMode("paint");
+      } else if (match?.kind === "cursor" || /\.(cur|ani|ico)$/i.test(lc)) {
+        setActiveCursorFile(actualPath);
+        setMode("paint");
+      } else {
+        setActiveCodeFile(actualPath);
+        setOpenCodeTabs((prev) =>
+          prev.includes(actualPath) ? prev : [...prev, actualPath]
+        );
+        setCodeJumpLine(line ?? null);
+        setMode("code");
+      }
+    },
+    [summary]
+  );
+
+  // Upload or drop files (archive OR individual assets)
+  const handleFilesDropOrUpload = useCallback(
+    async (files: FileList | File[]) => {
+      if (!client || !summary) return;
+      const arr = Array.from(files);
+      if (arr.length === 0) return;
+
+      // Single archive (.wsz / .wal / .zip) replaces project
+      if (arr.length === 1 && /\.(wsz|wal|zip)$/i.test(arr[0].name)) {
+        const buf = new Uint8Array(await arr[0].arrayBuffer());
+        try {
+          const next = client.loadArchive(arr[0].name, buf);
+          syncProjectState(client, next, true);
+          notify(`Loaded ${arr[0].name}`);
+        } catch (e) {
+          notify(`Failed to load archive: ${String(e)}`);
+        }
+        return;
+      }
+
+      // Otherwise import as project assets
+      let lastSummary = summary;
+      let lastPath = "";
+      for (const f of arr) {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        lastSummary = client.writeBytes(f.name, buf, false);
+        lastPath = f.name;
+      }
+      lastSummary = client.rebuild();
+      syncProjectState(client, lastSummary, false);
+      setPreferProjectUndo(true);
+      if (lastPath) openFile(lastPath);
+      notify(`Imported ${arr.length} file${arr.length > 1 ? "s" : ""}`);
+    },
+    [client, summary, syncProjectState, openFile, notify]
+  );
+
+  const handleLoadRemoteUrl = useCallback(
+    async (url: string, friendlyName?: string) => {
+      if (!client) return;
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText} fetching ${url}`);
+      }
+      const buf = new Uint8Array(await res.arrayBuffer());
+      const cleanPath = url.split("?")[0].split("#")[0];
+      const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
+      const name = friendlyName || decodeURIComponent(seg || "skin.wal");
+      const next = client.loadArchive(name, buf);
+      syncProjectState(client, next, true);
+      notify(`Loaded ${name}`);
+    },
+    [client, syncProjectState, notify]
+  );
+
+  // Panel drag resizing helpers
+  const startLeftResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const orig = leftWidth;
+    const onMove = (ev: MouseEvent) =>
+      setLeftWidth(Math.max(180, Math.min(420, orig + (ev.clientX - startX))));
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const startRightResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const orig = rightWidth;
+    const onMove = (ev: MouseEvent) =>
+      setRightWidth(Math.max(240, Math.min(540, orig - (ev.clientX - startX))));
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  if (!client || !summary || !playerState) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-[#0e1117] text-slate-200 gap-4 p-6">
+        <img
+          src={`${import.meta.env.BASE_URL}favicon.svg`}
+          alt=""
+          width={56}
+          height={56}
+          className="rounded-xl shadow-lg"
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.display = "none";
+          }}
+        />
+        {!bootError ? (
+          <>
+            <Loader2 className="w-6 h-6 text-[#4ae3b5] animate-spin" />
+            <div className="text-[18px] font-bold tracking-tight text-[#4ae3b5]">
+              walkit-studio
+            </div>
+            <div className="text-[13px] text-slate-400">{bootStatus}</div>
+          </>
+        ) : (
+          <div className="max-w-xl bg-rose-950/60 border border-rose-500/40 rounded-xl p-4 space-y-2">
+            <div className="text-[14px] font-semibold text-rose-200">
+              Failed to start walkit-studio
+            </div>
+            <pre className="text-[11.5px] font-mono-code text-rose-300 whitespace-pre-wrap overflow-x-auto">
+              {bootError}
+            </pre>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const errCount = summary.validation.filter((v) => v.severity === "error").length;
+  const warnCount = summary.validation.filter((v) => v.severity === "warn").length;
+
+  const toggleContainer = (c: ContainerInfo) => {
+    const next = c.visible ? client.closeWindow(c.id) : client.openWindow(c.id);
+    syncProjectState(client, next, false);
+  };
+
+  const toggleShadeAll = () => {
+    const shadeable = summary.windows.filter((w) =>
+      w.layouts.some((l) => l.toLowerCase().includes("shade"))
+    );
+    const allShaded =
+      shadeable.length > 0 &&
+      shadeable.every((w) => w.layout.toLowerCase().includes("shade"));
+    let latest = summary;
+    for (const w of shadeable) {
+      const target = allShaded
+        ? w.layouts.find((l) => l.toLowerCase().includes("normal")) || w.layouts[0]
+        : w.layouts.find((l) => l.toLowerCase().includes("shade"));
+      if (target) {
+        latest = client.setWindowLayout(w.id, target);
+      }
+    }
+    syncProjectState(client, latest, false);
+  };
+
+  const activeExplorerFile =
+    mode === "paint"
+      ? activeCursorFile || activePaintFile
+      : activeCodeFile;
+
+  return (
+    <div
+      className="w-full h-full flex flex-col bg-[#0b0e13] text-slate-200 overflow-hidden"
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!dragActive) setDragActive(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragActive(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragActive(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          void handleFilesDropOrUpload(e.dataTransfer.files);
+        }
+      }}
+    >
+      {/* Hidden local archive picker */}
+      <input
+        ref={archiveInputRef}
+        type="file"
+        accept=".wsz,.wal,.zip"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            void handleFilesDropOrUpload(e.target.files);
+            e.target.value = "";
+          }
+        }}
+      />
+
+      {/* Top Chrome Bar */}
+      <TopBar
+        summary={summary}
+        mode={mode}
+        onModeChange={setMode}
+        templates={templates}
+        onSelectTemplate={(id) => {
+          setCurrentTemplate(id);
+          const next = client.loadTemplate(id);
+          syncProjectState(client, next, true);
+          notify(`Loaded template "${id}"`);
+        }}
+        onOpenArchiveFile={() => archiveInputRef.current?.click()}
+        onOpenUrl={() => setUrlModalOpen(true)}
+        onExport={() => {
+          try {
+            const bytes = client.exportArchive();
+            downloadBytes(summary.export_filename, bytes);
+            notify(`Exported ${summary.export_filename} (${(bytes.length / 1024).toFixed(1)} KB)`);
+          } catch (e) {
+            notify(`Export failed: ${String(e)}`);
+          }
+        }}
+        onRebuild={() => {
+          const next = client.rebuild();
+          syncProjectState(client, next, false);
+          notify(next.build_error ? "Build error - see Debug tab" : "Skin rebuilt cleanly");
+        }}
+        onRenameProject={(name) => {
+          client.setProjectName(name);
+          syncProjectState(client, client.summary(), false);
+        }}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+        onOpenThemeEditor={() => setThemeEditorOpen(true)}
+        onOpenDocs={() =>
+          setDocsModal({
+            open: true,
+            tab: summary.is_classic ? "classic" : "xml",
+            query: "",
+            zoneId: "",
+          })
+        }
+        playerState={playerState}
+        onUpdatePlayer={(patch) => {
+          const st = client.updatePlayerState(patch);
+          setPlayerState(st);
+          setFrameVersion((v) => v + 1);
+        }}
+        appActive={appActive}
+        onToggleAppActive={() => {
+          const next = !appActive;
+          setAppActive(next);
+          client.setAppActive(next);
+          setFrameVersion((v) => v + 1);
+        }}
+      />
+
+      {/* 3-Column Resizable Workbench */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {/* Left Sidebar: Files & Layers */}
+        {leftOpen && (
+          <>
+            <div style={{ width: leftWidth }} className="shrink-0 h-full overflow-hidden">
+              <FileExplorer
+                client={client}
+                summary={summary}
+                activeFile={activeExplorerFile}
+                activeZoneId={activePaintZoneId}
+                onOpenFile={openFile}
+                onSelectSpriteZone={(path, zoneId, lockZone) => {
+                  setActiveCursorFile(null);
+                  setActivePaintFile(path);
+                  setActivePaintZoneId(zoneId);
+                  setActivePaintLockZone(!!lockZone);
+                  setMode("paint");
+                }}
+                onCreateFile={(path) => {
+                  try {
+                    const next = client.createFile(path);
+                    syncProjectState(client, next, false);
+                    setPreferProjectUndo(true);
+                    openFile(path);
+                    notify(`Created ${path}`);
+                  } catch (e) {
+                    notify(String(e));
+                  }
+                }}
+                onRenameFile={(oldPath, newPath) => {
+                  try {
+                    const next = client.renameFile(oldPath, newPath);
+                    syncProjectState(client, next, false);
+                    setPreferProjectUndo(true);
+                    setProjectRev((r) => r + 1);
+                    if (activeCodeFile === oldPath) setActiveCodeFile(newPath);
+                    setOpenCodeTabs((prev) =>
+                      prev.map((p) => (p === oldPath ? newPath : p))
+                    );
+                    if (activePaintFile === oldPath) setActivePaintFile(newPath);
+                    notify(`Renamed to ${newPath}`);
+                  } catch (e) {
+                    notify(String(e));
+                  }
+                }}
+                onDeleteFile={(path, includeHiDpi) => {
+                  const next = client.deleteFile(path, includeHiDpi);
+                  syncProjectState(client, next, false);
+                  setPreferProjectUndo(true);
+                  setOpenCodeTabs((prev) => prev.filter((p) => p !== path));
+                  if (activeCodeFile === path) setActiveCodeFile(pickDefaultTextFile(next));
+                  if (activePaintFile === path) setActivePaintFile(pickDefaultImageFile(next));
+                  if (activeCursorFile === path) setActiveCursorFile(null);
+                  notify(`Deleted ${path}`);
+                }}
+                onUploadFiles={(fl) => void handleFilesDropOrUpload(fl)}
+                onUndoProject={() => {
+                  applyProjectUndoRedo("undo");
+                }}
+                onRedoProject={() => {
+                  applyProjectUndoRedo("redo");
+                }}
+                onSearchText={(needle) => client.searchText(needle)}
+                windows={summary.windows}
+                windowTrees={windowTrees}
+                selectedObj={
+                  inspection
+                    ? { windowId: inspection.window_id, objId: inspection.node.obj_id }
+                    : null
+                }
+                hoveredObj={hoveredObj}
+                onSelectLayer={(windowId, objId) => {
+                  const detail = client.inspectObject(windowId, objId);
+                  setInspection(detail);
+                  if (mode !== "stage") setMode("stage");
+                }}
+                onHoverLayer={setHoveredObj}
+              />
+            </div>
+            <div
+              onMouseDown={startLeftResize}
+              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
+              title="Drag to resize sidebar"
+            />
+          </>
+        )}
+
+        {/* Center Main Workspace */}
+        <main className="flex-1 min-w-0 h-full overflow-hidden relative">
+          {mode === "stage" && (
+            <StageCanvas
+              client={client}
+              summary={summary}
+              windows={summary.windows}
+              windowTrees={windowTrees}
+              densityScale={densityScale}
+              onDensityChange={setDensityScale}
+              pickMode={pickMode}
+              onPickModeChange={setPickMode}
+              showBounds={showBounds}
+              onShowBoundsChange={setShowBounds}
+              hideMain={hideMain}
+              onToggleHideMain={() => setHideMain((v) => !v)}
+              selectedObj={
+                inspection
+                  ? { windowId: inspection.window_id, objId: inspection.node.obj_id }
+                  : null
+              }
+              hoveredObj={hoveredObj}
+              highlightDrawRect={highlightDrawRect}
+              onSelectObject={setInspection}
+              onHoverObject={setHoveredObj}
+              onToggleContainer={toggleContainer}
+              onSetWindowLayout={(wid, layout) => {
+                const next = client.setWindowLayout(wid, layout);
+                syncProjectState(client, next, false);
+              }}
+              onToggleShadeAll={toggleShadeAll}
+              onPaintAsset={(file, zoneId) => {
+                setActiveCursorFile(null);
+                setActivePaintFile(file);
+                setActivePaintZoneId(zoneId ?? null);
+                setInspection(null);
+                setHoveredObj(null);
+                setPickMode(false);
+                setMode("paint");
+              }}
+              onJumpToCode={(file, line) => openFile(file, line)}
+              onOpenDocsTarget={(kind, target, zoneId) =>
+                setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
+              }
+              onNotify={notify}
+              frameVersion={frameVersion}
+            />
+          )}
+
+          {mode === "paint" &&
+            (activeCursorFile ? (
+              <CursorStudio
+                client={client}
+                summary={summary}
+                activePath={activeCursorFile}
+                onSummaryChange={(next) => syncProjectState(client, next, false)}
+                onNotify={notify}
+              />
+            ) : (
+              <PixelStudio
+                client={client}
+                summary={summary}
+                activePath={activePaintFile}
+                projectRev={projectRev}
+                preferProjectUndo={preferProjectUndo}
+                initialZoneId={activePaintZoneId}
+                initialLockZone={activePaintLockZone}
+                onActiveZoneChange={(zid) => setActivePaintZoneId(zid)}
+                onSelectImagePath={(p) => {
+                  setActiveCursorFile(null);
+                  setActivePaintFile(p);
+                  setActivePaintZoneId(null);
+                  setActivePaintLockZone(false);
+                }}
+                onSummaryChange={(next) => {
+                  syncProjectState(client, next, false);
+                  if (next.undo_project_label !== summary.undo_project_label) {
+                    setPreferProjectUndo(true);
+                  }
+                }}
+                onLivePixelMutated={() => {
+                  setPreferProjectUndo(false);
+                  setFrameVersion((v) => v + 1);
+                }}
+                onProjectUndo={() => applyProjectUndoRedo("undo")}
+                onProjectRedo={() => applyProjectUndoRedo("redo")}
+                onOpenDocsTarget={(kind, target, zoneId) =>
+                  setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
+                }
+                onNotify={notify}
+              />
+            ))}
+
+          {mode === "code" && (
+            <CodeStudio
+              client={client}
+              summary={summary}
+              openTabs={openCodeTabs}
+              activePath={activeCodeFile}
+              projectRev={projectRev}
+              jumpLine={codeJumpLine}
+              onSelectTab={(p) => {
+                setActiveCodeFile(p);
+                setCodeJumpLine(null);
+              }}
+              onCloseTab={(p) => {
+                setOpenCodeTabs((prev) => {
+                  const next = prev.filter((x) => x !== p);
+                  if (activeCodeFile === p) setActiveCodeFile(next[next.length - 1] || "");
+                  return next;
+                });
+              }}
+              onOpenFile={openFile}
+              onSummaryChange={(next) => syncProjectState(client, next, false)}
+              onOpenDocsTarget={(kind, target, zoneId) =>
+                setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
+              }
+              onNotify={notify}
+            />
+          )}
+
+          {mode === "debug" && (
+            <DebugStudio
+              client={client}
+              summary={summary}
+              windows={summary.windows}
+              onHoverDrawRect={setHighlightDrawRect}
+              onReplayLimitChange={setReplayLimit}
+              onOpenFile={openFile}
+              onPaintAsset={(file, zoneId) => {
+                setActiveCursorFile(null);
+                setActivePaintFile(file);
+                setActivePaintZoneId(zoneId ?? null);
+                setActivePaintLockZone(false);
+                setInspection(null);
+                setHoveredObj(null);
+                setPickMode(false);
+                setMode("paint");
+              }}
+              onInspectObject={(windowId, objId) => {
+                const detail = client.inspectObject(windowId, objId);
+                setInspection(detail);
+                setMode("stage");
+              }}
+              onNotify={notify}
+              frameVersion={frameVersion}
+            />
+          )}
+        </main>
+
+        {/* Right Sidebar: Inspector (in Stage) OR Docked Live Preview (in Paint/Code/Debug) */}
+        {rightOpen && (
+          <>
+            <div
+              onMouseDown={startRightResize}
+              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
+              title="Drag to resize right panel"
+            />
+            <div style={{ width: rightWidth }} className="shrink-0 h-full overflow-hidden">
+              {mode === "stage" ? (
+                <InspectorPanel
+                  summary={summary}
+                  inspection={inspection}
+                  onPaintAsset={(file, zoneId) => {
+                    setActiveCursorFile(null);
+                    setActivePaintFile(file);
+                    setActivePaintZoneId(zoneId ?? null);
+                    setInspection(null);
+                    setHoveredObj(null);
+                    setPickMode(false);
+                    setMode("paint");
+                  }}
+                  onJumpToCode={(file, line) => openFile(file, line)}
+                  onLiveSetParam={(objId, key, value) => {
+                    if (client.inspectSetParam(objId, key, value)) {
+                      const nextSummary = client.summary();
+                      refreshTreesFromClient(client, nextSummary);
+                      setFrameVersion((v) => v + 1);
+                      if (inspection) {
+                        setInspection(client.inspectObject(inspection.window_id, objId));
+                      }
+                      notify(`Live updated ${key}="${value}"`);
+                    }
+                  }}
+                  onSelectColorTheme={(t) => {
+                    const next = client.selectColorTheme(t);
+                    syncProjectState(client, next, false);
+                  }}
+                  onOpenThemeEditor={() => setThemeEditorOpen(true)}
+                  onOpenDocsTarget={(kind, target, zoneId) =>
+                    setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
+                  }
+                  onEnablePickMode={() => setPickMode(true)}
+                  onNotify={notify}
+                />
+              ) : (
+                <div className="h-full border-l border-[#222938]">
+                  <StageCanvas
+                    compact
+                    client={client}
+                    summary={summary}
+                    windows={summary.windows}
+                    windowTrees={windowTrees}
+                    densityScale={densityScale}
+                    onDensityChange={setDensityScale}
+                    pickMode={pickMode}
+                    onPickModeChange={setPickMode}
+                    showBounds={showBounds}
+                    onShowBoundsChange={setShowBounds}
+                    hideMain={hideMain}
+                    onToggleHideMain={() => setHideMain((v) => !v)}
+                    selectedObj={
+                      inspection
+                        ? { windowId: inspection.window_id, objId: inspection.node.obj_id }
+                        : null
+                    }
+                    hoveredObj={hoveredObj}
+                    highlightDrawRect={highlightDrawRect}
+                    replayLimit={replayLimit}
+                    onSelectObject={(insp) => {
+                      if (insp && mode === "paint") {
+                        const targetFile =
+                          insp.classic_sheet || insp.bitmaps[0]?.file;
+                        const zoneId =
+                          insp.classic_zone_id || insp.bitmaps[0]?.id;
+                        if (targetFile) {
+                          setActiveCursorFile(null);
+                          setActivePaintFile(targetFile);
+                          setActivePaintZoneId(zoneId ?? null);
+                          setInspection(null);
+                          setHoveredObj(null);
+                          setPickMode(false);
+                          return;
+                        }
+                      }
+                      setInspection(insp);
+                      if (insp && mode === "code" && insp.xml_file) {
+                        openFile(insp.xml_file, insp.xml_line ?? undefined);
+                      }
+                    }}
+                    onHoverObject={setHoveredObj}
+                    onToggleContainer={toggleContainer}
+                    onSetWindowLayout={(wid, layout) => {
+                      const next = client.setWindowLayout(wid, layout);
+                      syncProjectState(client, next, false);
+                    }}
+                    onToggleShadeAll={toggleShadeAll}
+                    onPaintAsset={(file, zoneId) => {
+                      setActiveCursorFile(null);
+                      setActivePaintFile(file);
+                      setActivePaintZoneId(zoneId ?? null);
+                      setInspection(null);
+                      setHoveredObj(null);
+                      setPickMode(false);
+                      setMode("paint");
+                    }}
+                    onJumpToCode={(file, line) => openFile(file, line)}
+                    onOpenDocsTarget={(kind, target, zoneId) =>
+                      setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
+                    }
+                    onNotify={notify}
+                    frameVersion={frameVersion}
+                  />
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Bottom Status Bar */}
+      <footer className="h-6 px-2.5 bg-[#10141c] border-t border-[#222938] flex items-center gap-3 text-[11px] text-slate-400 select-none shrink-0">
+        <button
+          type="button"
+          onClick={() => setLeftOpen((v) => !v)}
+          title={leftOpen ? "Collapse Files & Layers panel" : "Show Files & Layers panel"}
+          className={`flex items-center gap-1 hover:text-white ${leftOpen ? "text-[#5ce0b8]" : ""}`}
+        >
+          <PanelLeft className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Files</span>
+        </button>
+
+        <span className="font-mono-code text-slate-500">
+          {summary.file_count} files · {summary.script_count} scripts
+        </span>
+
+        {/* Validation Pill */}
+        <button
+          type="button"
+          onClick={() => setMode("debug")}
+          className={`flex items-center gap-1 px-1.5 py-0 rounded transition-colors ${
+            errCount > 0 || summary.build_error
+              ? "text-rose-300 hover:bg-rose-500/15"
+              : warnCount > 0
+                ? "text-amber-300 hover:bg-amber-500/15"
+                : "text-teal-300 hover:bg-teal-500/15"
+          }`}
+          title="Open skin validator & debugger"
+        >
+          {errCount > 0 || summary.build_error ? (
+            <AlertTriangle className="w-3 h-3" />
+          ) : warnCount > 0 ? (
+            <AlertTriangle className="w-3 h-3" />
+          ) : (
+            <CheckCircle2 className="w-3 h-3" />
+          )}
+          <span>
+            {summary.build_error
+              ? "Build error"
+              : errCount > 0
+                ? `${errCount} errors`
+                : warnCount > 0
+                  ? `${warnCount} warnings`
+                  : "Valid skin"}
+          </span>
+        </button>
+
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-slate-500 hidden md:inline">
+            {saveLabel}
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              await clearSession();
+              setCurrentTemplate("starter_2x");
+              const next = client.loadTemplate("starter_2x");
+              syncProjectState(client, next, true);
+              notify("Cleared saved session and loaded starter template");
+            }}
+            title="Clear IndexedDB auto-saved session and reset to starter template"
+            className="flex items-center gap-1 text-slate-500 hover:text-slate-200"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span className="hidden sm:inline">Reset</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRightOpen((v) => !v)}
+            title={
+              rightOpen
+                ? mode === "stage"
+                  ? "Collapse Inspector panel"
+                  : "Collapse Live Preview panel"
+                : mode === "stage"
+                  ? "Show Inspector panel"
+                  : "Show Live Preview panel"
+            }
+            className={`flex items-center gap-1 hover:text-white ${rightOpen ? "text-[#5ce0b8]" : ""}`}
+          >
+            <span className="hidden sm:inline">
+              {mode === "stage" ? "Inspector" : "Preview"}
+            </span>
+            <PanelRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </footer>
+
+      {/* Drag & Drop Full-Window Overlay */}
+      {dragActive && (
+        <div className="fixed inset-0 z-50 bg-[#0b0e14]/85 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+          <div className="border-2 border-dashed border-[#4ae3b5] bg-[#131a24] rounded-2xl px-10 py-8 text-center space-y-2 shadow-2xl">
+            <Upload className="w-10 h-10 text-[#4ae3b5] mx-auto" />
+            <div className="text-[16px] font-semibold text-white">
+              Drop a .wsz / .wal skin or asset files
+            </div>
+            <p className="text-[12.5px] text-slate-400">
+              Archives open as a new project; PNG, BMP, CUR, ANI, XML, and MAKI files import into
+              this skin.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-9 right-4 z-50 bg-[#142322] border border-[#348573] text-[#e6fff7] px-3.5 py-2 rounded-lg shadow-2xl text-[12.5px] font-medium">
+          {toast}
+        </div>
+      )}
+
+      {/* Modals */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        summary={summary}
+        templates={templates}
+        onOpenFile={openFile}
+        onSelectTemplate={(id) => {
+          setCurrentTemplate(id);
+          const next = client.loadTemplate(id);
+          syncProjectState(client, next, true);
+          notify(`Loaded template "${id}"`);
+        }}
+        onModeChange={setMode}
+        onExport={() => {
+          const bytes = client.exportArchive();
+          downloadBytes(summary.export_filename, bytes);
+          notify(`Exported ${summary.export_filename}`);
+        }}
+        onOpenThemeEditor={() => setThemeEditorOpen(true)}
+        onOpenDocs={() =>
+          setDocsModal({
+            open: true,
+            tab: summary.is_classic ? "classic" : "xml",
+            query: "",
+            zoneId: "",
+          })
+        }
+      />
+
+      <ThemeEditorModal
+        open={themeEditorOpen}
+        onClose={() => setThemeEditorOpen(false)}
+        client={client}
+        onSummaryChange={(next) => syncProjectState(client, next, false)}
+        onNotify={notify}
+      />
+
+      <DocsModal
+        open={docsModal.open}
+        onClose={() => setDocsModal((prev) => ({ ...prev, open: false }))}
+        docs={client.getDocs()}
+        initialTab={docsModal.tab}
+        initialQuery={docsModal.query}
+        initialZoneId={docsModal.zoneId}
+      />
+
+      <OpenUrlModal
+        open={urlModalOpen}
+        onClose={() => setUrlModalOpen(false)}
+        onLoadUrl={handleLoadRemoteUrl}
+      />
+    </div>
+  );
+};

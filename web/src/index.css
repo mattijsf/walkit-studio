@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0b0e13;
+  --bg-panel: #11151d;
+  --bg-elevated: #171c27;
+  --bg-hover: #1e2533;
+  --border-subtle: #222938;
+  --border-strong: #313b4f;
+  --accent: #4ae3b5;
+  --accent-dim: rgba(74, 227, 181, 0.14);
+  --accent-border: rgba(74, 227, 181, 0.45);
+  --amber: #fbbf24;
+  --sky: #60a5fa;
+  --danger: #f87171;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+}
+
+.font-mono-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Studio dark grid backdrop (Figma-inspired infinite canvas) */
+.canvas-backdrop-dots {
+  background-color: #0b0e14;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.canvas-backdrop-checker {
+  background-color: #161a22;
+  background-image:
+    linear-gradient(45deg, #1f2531 25%, transparent 25%),
+    linear-gradient(-45deg, #1f2531 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1f2531 75%),
+    linear-gradient(-45deg, transparent 75%, #1f2531 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.canvas-backdrop-black {
+  background-color: #050608;
+}
+
+.canvas-backdrop-light {
+  background-color: #cbd5e1;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.canvas-backdrop-desktop {
+  background: linear-gradient(135deg, #163148 0%, #1e4d6b 45%, #12263a 100%);
+}
+
+/* Custom sleek scrollbars everywhere */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.52);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* Color input styling */
+input[type="color"].swatch-input {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(203, 213, 225, 0.45);
+  border-radius: 4px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+input[type="color"].swatch-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"].swatch-input::-webkit-color-swatch,
+input[type="color"].swatch-input::-moz-color-swatch {
+  border: none;
+  border-radius: 3px;
+}
+
+/* CodeMirror container full height */
+.cm-editor {
+  height: 100% !important;
+  outline: none !important;
+}

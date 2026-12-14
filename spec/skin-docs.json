@@ -1,0 +1,4800 @@
+{
+  "version": 2,
+  "classic_sheets": [
+    {
+      "file": "main.bmp",
+      "title": "Main Window Background",
+      "dimensions": "275×116",
+      "window": "Main Window",
+      "required": true,
+      "doc_url": "/walkit/skinning/classic/anatomy/",
+      "summary": "The 275×116 base canvas of the Main Winamp window. Every button, slider, LED digit, and visualizer is stamped on top of this image.",
+      "tips": [
+        "Only required file in a .wsz. Winamp detects a Classic skin by looking for main.bmp at the archive root without skin.xml.",
+        "Use region.txt [Normal] to cut non-rectangular outlines since 24-bit BMP has no alpha channel."
+      ],
+      "zones": [
+        {
+          "id": "main.bg",
+          "x": 0,
+          "y": 0,
+          "w": 275,
+          "h": 116,
+          "title": "Main Chassis",
+          "where": "Main (0,0)",
+          "summary": "Full 275×116 background canvas of the Main window."
+        },
+        {
+          "id": "main.lcd",
+          "x": 21,
+          "y": 21,
+          "w": 81,
+          "h": 41,
+          "title": "Left LCD Bay",
+          "where": "Main (21,21)",
+          "summary": "Recessed dark display bay holding play/pause icon, 4-digit LED time, and the 76×16 spectrum analyzer."
+        },
+        {
+          "id": "main.ticker",
+          "x": 111,
+          "y": 24,
+          "w": 154,
+          "h": 13,
+          "title": "Song Title Well",
+          "where": "Main (111,24)",
+          "summary": "Background well behind the scrolling 5×6 text.bmp song title."
+        }
+      ]
+    },
+    {
+      "file": "cbuttons.bmp",
+      "title": "Transport Buttons",
+      "dimensions": "136×36",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Main window transport buttons (Prev, Play, Pause, Stop, Next, Eject). Row 0 is idle; Row 1 is pressed.",
+      "tips": [
+        "Eject is 22×16 (2px shorter than the other five 18px-tall buttons), so its pressed state starts at y=16 and the 22×4 strip at (114,32) is unused padding.",
+        "Next is 22px wide (1px narrower than Prev/Play/Pause/Stop which are 23px wide)."
+      ],
+      "zones": [
+        {
+          "id": "prev",
+          "x": 0,
+          "y": 0,
+          "w": 23,
+          "h": 18,
+          "title": "Previous (idle)",
+          "where": "Main (16,88)",
+          "summary": "Previous track button, unpressed state."
+        },
+        {
+          "id": "play",
+          "x": 23,
+          "y": 0,
+          "w": 23,
+          "h": 18,
+          "title": "Play (idle)",
+          "where": "Main (39,88)",
+          "summary": "Play button, unpressed state."
+        },
+        {
+          "id": "pause",
+          "x": 46,
+          "y": 0,
+          "w": 23,
+          "h": 18,
+          "title": "Pause (idle)",
+          "where": "Main (62,88)",
+          "summary": "Pause button, unpressed state."
+        },
+        {
+          "id": "stop",
+          "x": 69,
+          "y": 0,
+          "w": 23,
+          "h": 18,
+          "title": "Stop (idle)",
+          "where": "Main (85,88)",
+          "summary": "Stop button, unpressed state."
+        },
+        {
+          "id": "next",
+          "x": 92,
+          "y": 0,
+          "w": 22,
+          "h": 18,
+          "title": "Next (idle)",
+          "where": "Main (108,88)",
+          "summary": "Next track button (22×18), unpressed state."
+        },
+        {
+          "id": "eject",
+          "x": 114,
+          "y": 0,
+          "w": 22,
+          "h": 16,
+          "title": "Eject (idle)",
+          "where": "Main (136,89)",
+          "summary": "Open file / Eject button (22×16), unpressed state."
+        },
+        {
+          "id": "prev.dn",
+          "x": 0,
+          "y": 18,
+          "w": 23,
+          "h": 18,
+          "title": "Previous (pressed)",
+          "where": "Main (16,88)",
+          "summary": "Previous track button while held down."
+        },
+        {
+          "id": "play.dn",
+          "x": 23,
+          "y": 18,
+          "w": 23,
+          "h": 18,
+          "title": "Play (pressed)",
+          "where": "Main (39,88)",
+          "summary": "Play button while held down."
+        },
+        {
+          "id": "pause.dn",
+          "x": 46,
+          "y": 18,
+          "w": 23,
+          "h": 18,
+          "title": "Pause (pressed)",
+          "where": "Main (62,88)",
+          "summary": "Pause button while held down."
+        },
+        {
+          "id": "stop.dn",
+          "x": 69,
+          "y": 18,
+          "w": 23,
+          "h": 18,
+          "title": "Stop (pressed)",
+          "where": "Main (85,88)",
+          "summary": "Stop button while held down."
+        },
+        {
+          "id": "next.dn",
+          "x": 92,
+          "y": 18,
+          "w": 22,
+          "h": 18,
+          "title": "Next (pressed)",
+          "where": "Main (108,88)",
+          "summary": "Next track button while held down."
+        },
+        {
+          "id": "eject.dn",
+          "x": 114,
+          "y": 16,
+          "w": 22,
+          "h": 16,
+          "title": "Eject (pressed)",
+          "where": "Main (136,89)",
+          "summary": "Eject button while held down. The 4px strip below y=32 is unused."
+        }
+      ]
+    },
+    {
+      "file": "titlebar.bmp",
+      "title": "Titlebar, Shade Bar & Clutterbar",
+      "dimensions": "344×87",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Active and inactive 275×14 titlebars, the 275×14 Windowshade bar, 9×9 window buttons, mini shade seek bar, and the vertical O-A-I-D-V clutterbar.",
+      "tips": [
+        "Titlebars start at x=27 because columns 0..26 hold the 9×9 menu, minimize, shade, and close buttons.",
+        "Clutterbar letters stand for Options (O), Always-on-top (A), File Info (I), Double-size (D), and Visualization (V)."
+      ],
+      "zones": [
+        {
+          "id": "title.active",
+          "x": 27,
+          "y": 0,
+          "w": 275,
+          "h": 14,
+          "title": "Titlebar (active)",
+          "where": "Main (0,0)",
+          "summary": "Focused Main window titlebar."
+        },
+        {
+          "id": "title.inactive",
+          "x": 27,
+          "y": 15,
+          "w": 275,
+          "h": 14,
+          "title": "Titlebar (inactive)",
+          "where": "Main (0,0)",
+          "summary": "Unfocused Main window titlebar."
+        },
+        {
+          "id": "shade.active",
+          "x": 27,
+          "y": 29,
+          "w": 275,
+          "h": 14,
+          "title": "Windowshade (active)",
+          "where": "Main Shade (0,0)",
+          "summary": "Focused 275×14 collapsed Windowshade bar."
+        },
+        {
+          "id": "shade.inactive",
+          "x": 27,
+          "y": 42,
+          "w": 275,
+          "h": 14,
+          "title": "Windowshade (inactive)",
+          "where": "Main Shade (0,0)",
+          "summary": "Unfocused 275×14 collapsed Windowshade bar."
+        },
+        {
+          "id": "menu",
+          "x": 0,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Menu Button (idle)",
+          "where": "Main (6,3)",
+          "summary": "Top-left Winamp system menu button."
+        },
+        {
+          "id": "menu.dn",
+          "x": 0,
+          "y": 9,
+          "w": 9,
+          "h": 9,
+          "title": "Menu Button (pressed)",
+          "where": "Main (6,3)",
+          "summary": "Top-left system menu button while pressed."
+        },
+        {
+          "id": "min",
+          "x": 9,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Minimize (idle)",
+          "where": "Main (244,3)",
+          "summary": "Minimize button."
+        },
+        {
+          "id": "min.dn",
+          "x": 9,
+          "y": 9,
+          "w": 9,
+          "h": 9,
+          "title": "Minimize (pressed)",
+          "where": "Main (244,3)",
+          "summary": "Minimize button while pressed."
+        },
+        {
+          "id": "close",
+          "x": 18,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Close (idle)",
+          "where": "Main (264,3)",
+          "summary": "Close button."
+        },
+        {
+          "id": "close.dn",
+          "x": 18,
+          "y": 9,
+          "w": 9,
+          "h": 9,
+          "title": "Close (pressed)",
+          "where": "Main (264,3)",
+          "summary": "Close button while pressed."
+        },
+        {
+          "id": "shade",
+          "x": 0,
+          "y": 18,
+          "w": 9,
+          "h": 9,
+          "title": "Shade Toggle (idle)",
+          "where": "Main (254,3)",
+          "summary": "Collapse-to-shade button on normal Main window."
+        },
+        {
+          "id": "shade.dn",
+          "x": 9,
+          "y": 18,
+          "w": 9,
+          "h": 9,
+          "title": "Shade Toggle (pressed)",
+          "where": "Main (254,3)",
+          "summary": "Collapse-to-shade button while pressed."
+        },
+        {
+          "id": "unshade",
+          "x": 0,
+          "y": 27,
+          "w": 9,
+          "h": 9,
+          "title": "Unshade (idle)",
+          "where": "Main Shade (254,3)",
+          "summary": "Restore-from-shade button on Windowshade bar."
+        },
+        {
+          "id": "unshade.dn",
+          "x": 9,
+          "y": 27,
+          "w": 9,
+          "h": 9,
+          "title": "Unshade (pressed)",
+          "where": "Main Shade (254,3)",
+          "summary": "Restore-from-shade button while pressed."
+        },
+        {
+          "id": "shade.seek.bg",
+          "x": 0,
+          "y": 36,
+          "w": 17,
+          "h": 7,
+          "title": "Shade Seek Track",
+          "where": "Main Shade (226,4)",
+          "summary": "Mini 17×7 seek bar track in Windowshade mode."
+        },
+        {
+          "id": "shade.seek.thumb",
+          "x": 17,
+          "y": 36,
+          "w": 9,
+          "h": 7,
+          "title": "Shade Seek Thumbs",
+          "where": "Main Shade (226..240,4)",
+          "summary": "Three 3×7 thumb variants (left, middle, right) for the mini shade seek bar."
+        },
+        {
+          "id": "clutter.on",
+          "x": 304,
+          "y": 0,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar (enabled)",
+          "where": "Main (10,22)",
+          "summary": "Vertical O-A-I-D-V strip on the left edge of Main."
+        },
+        {
+          "id": "clutter.off",
+          "x": 312,
+          "y": 0,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar (disabled)",
+          "where": "Main (10,22)",
+          "summary": "Clutterbar when disabled in preferences."
+        },
+        {
+          "id": "clutter.O",
+          "x": 304,
+          "y": 44,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar 'O' pressed",
+          "where": "Main (10,22)",
+          "summary": "Options button pressed state."
+        },
+        {
+          "id": "clutter.A",
+          "x": 312,
+          "y": 44,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar 'A' active",
+          "where": "Main (10,22)",
+          "summary": "Always-on-top pressed/active state."
+        },
+        {
+          "id": "clutter.I",
+          "x": 320,
+          "y": 44,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar 'I' pressed",
+          "where": "Main (10,22)",
+          "summary": "File Info button pressed state."
+        },
+        {
+          "id": "clutter.D",
+          "x": 328,
+          "y": 44,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar 'D' active",
+          "where": "Main (10,22)",
+          "summary": "Double-size (2×) pressed/active state."
+        },
+        {
+          "id": "clutter.V",
+          "x": 336,
+          "y": 44,
+          "w": 8,
+          "h": 43,
+          "title": "Clutterbar 'V' pressed",
+          "where": "Main (10,22)",
+          "summary": "Visualization menu button pressed state."
+        }
+      ]
+    },
+    {
+      "file": "posbar.bmp",
+      "title": "Seek (Position) Bar",
+      "dimensions": "307×10",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Full-width 248×10 seek track plus idle and pressed 29×10 draggable thumbs.",
+      "tips": [
+        "Winamp only renders posbar.bmp when a track is loaded/playing; when stopped, the underlying main.bmp shows through.",
+        "Note the 1px gap between the idle thumb (x=248..276) and pressed thumb (x=278..306)."
+      ],
+      "zones": [
+        {
+          "id": "seek.track",
+          "x": 0,
+          "y": 0,
+          "w": 248,
+          "h": 10,
+          "title": "Seek Track",
+          "where": "Main (16,72)",
+          "summary": "248×10 horizontal progress bar track."
+        },
+        {
+          "id": "seek.thumb",
+          "x": 248,
+          "y": 0,
+          "w": 29,
+          "h": 10,
+          "title": "Seek Thumb (idle)",
+          "where": "Main (16..235,72)",
+          "summary": "29×10 draggable playback scrubber."
+        },
+        {
+          "id": "seek.thumb.dn",
+          "x": 278,
+          "y": 0,
+          "w": 29,
+          "h": 10,
+          "title": "Seek Thumb (pressed)",
+          "where": "Main (16..235,72)",
+          "summary": "29×10 scrubber while dragged."
+        }
+      ]
+    },
+    {
+      "file": "shufrep.bmp",
+      "title": "Shuffle, Repeat, EQ & PL Toggles",
+      "dimensions": "92×85",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "All four toggle states (off, off+pressed, on, on+pressed) for Repeat, Shuffle, EQ, and Playlist buttons.",
+      "tips": [
+        "Repeat & Shuffle stack their 4 states vertically (y=0, 15, 30, 45).",
+        "EQ & PL place idle states on the left (x=0..45) and pressed states on the right (x=46..91), with off at y=61 and on at y=73."
+      ],
+      "zones": [
+        {
+          "id": "repeat.off",
+          "x": 0,
+          "y": 0,
+          "w": 28,
+          "h": 15,
+          "title": "Repeat (off)",
+          "where": "Main (210,89)",
+          "summary": "Repeat toggle, off and unpressed."
+        },
+        {
+          "id": "repeat.off.dn",
+          "x": 0,
+          "y": 15,
+          "w": 28,
+          "h": 15,
+          "title": "Repeat (off, pressed)",
+          "where": "Main (210,89)",
+          "summary": "Repeat toggle pressed while turning on."
+        },
+        {
+          "id": "repeat.on",
+          "x": 0,
+          "y": 30,
+          "w": 28,
+          "h": 15,
+          "title": "Repeat (on)",
+          "where": "Main (210,89)",
+          "summary": "Repeat toggle, active state."
+        },
+        {
+          "id": "repeat.on.dn",
+          "x": 0,
+          "y": 45,
+          "w": 28,
+          "h": 15,
+          "title": "Repeat (on, pressed)",
+          "where": "Main (210,89)",
+          "summary": "Repeat toggle pressed while turning off."
+        },
+        {
+          "id": "shuffle.off",
+          "x": 28,
+          "y": 0,
+          "w": 47,
+          "h": 15,
+          "title": "Shuffle (off)",
+          "where": "Main (164,89)",
+          "summary": "Shuffle toggle, off and unpressed."
+        },
+        {
+          "id": "shuffle.off.dn",
+          "x": 28,
+          "y": 15,
+          "w": 47,
+          "h": 15,
+          "title": "Shuffle (off, pressed)",
+          "where": "Main (164,89)",
+          "summary": "Shuffle toggle pressed while turning on."
+        },
+        {
+          "id": "shuffle.on",
+          "x": 28,
+          "y": 30,
+          "w": 47,
+          "h": 15,
+          "title": "Shuffle (on)",
+          "where": "Main (164,89)",
+          "summary": "Shuffle toggle, active state."
+        },
+        {
+          "id": "shuffle.on.dn",
+          "x": 28,
+          "y": 45,
+          "w": 47,
+          "h": 15,
+          "title": "Shuffle (on, pressed)",
+          "where": "Main (164,89)",
+          "summary": "Shuffle toggle pressed while turning off."
+        },
+        {
+          "id": "eq.off",
+          "x": 0,
+          "y": 61,
+          "w": 23,
+          "h": 12,
+          "title": "EQ Toggle (off)",
+          "where": "Main (219,58)",
+          "summary": "Equalizer window button, closed."
+        },
+        {
+          "id": "eq.off.dn",
+          "x": 46,
+          "y": 61,
+          "w": 23,
+          "h": 12,
+          "title": "EQ Toggle (off, pressed)",
+          "where": "Main (219,58)",
+          "summary": "Equalizer window button while pressed (opening)."
+        },
+        {
+          "id": "eq.on",
+          "x": 0,
+          "y": 73,
+          "w": 23,
+          "h": 12,
+          "title": "EQ Toggle (on)",
+          "where": "Main (219,58)",
+          "summary": "Equalizer window button, open."
+        },
+        {
+          "id": "eq.on.dn",
+          "x": 46,
+          "y": 73,
+          "w": 23,
+          "h": 12,
+          "title": "EQ Toggle (on, pressed)",
+          "where": "Main (219,58)",
+          "summary": "Equalizer window button while pressed (closing)."
+        },
+        {
+          "id": "pl.off",
+          "x": 23,
+          "y": 61,
+          "w": 23,
+          "h": 12,
+          "title": "PL Toggle (off)",
+          "where": "Main (242,58)",
+          "summary": "Playlist window button, closed."
+        },
+        {
+          "id": "pl.off.dn",
+          "x": 69,
+          "y": 61,
+          "w": 23,
+          "h": 12,
+          "title": "PL Toggle (off, pressed)",
+          "where": "Main (242,58)",
+          "summary": "Playlist window button while pressed (opening)."
+        },
+        {
+          "id": "pl.on",
+          "x": 23,
+          "y": 73,
+          "w": 23,
+          "h": 12,
+          "title": "PL Toggle (on)",
+          "where": "Main (242,58)",
+          "summary": "Playlist window button, open."
+        },
+        {
+          "id": "pl.on.dn",
+          "x": 69,
+          "y": 73,
+          "w": 23,
+          "h": 12,
+          "title": "PL Toggle (on, pressed)",
+          "where": "Main (242,58)",
+          "summary": "Playlist window button while pressed (closing)."
+        }
+      ]
+    },
+    {
+      "file": "volume.bmp",
+      "title": "Volume Slider Filmstrip",
+      "dimensions": "68×433",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Vertical filmstrip of 28 stacked 68×15 volume frames (only the top 13px of each 15px row are drawn), plus 14×11 thumb sprites at y=422.",
+      "tips": [
+        "Frame 0 (y=0) is 0% volume; Frame 27 (y=405) is 100% volume.",
+        "If balance.bmp is omitted from a skin, Winamp automatically reuses volume.bmp for the Balance slider too."
+      ],
+      "zones": [
+        {
+          "id": "vol.frames",
+          "x": 0,
+          "y": 0,
+          "w": 68,
+          "h": 420,
+          "title": "28 Volume Frames",
+          "where": "Main (107,57)",
+          "summary": "28 stacked 68×15 frames (stride 15px, drawn 13px tall) swapped as volume changes."
+        },
+        {
+          "id": "vol.thumb.dn",
+          "x": 0,
+          "y": 422,
+          "w": 14,
+          "h": 11,
+          "title": "Volume Thumb (pressed)",
+          "where": "Main (107..161,58)",
+          "summary": "14×11 volume knob while dragged."
+        },
+        {
+          "id": "vol.thumb",
+          "x": 15,
+          "y": 422,
+          "w": 14,
+          "h": 11,
+          "title": "Volume Thumb (idle)",
+          "where": "Main (107..161,58)",
+          "summary": "14×11 volume knob at rest."
+        }
+      ]
+    },
+    {
+      "file": "balance.bmp",
+      "title": "Balance Slider Filmstrip",
+      "dimensions": "68×433",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Optional 28-frame stereo balance filmstrip (38×13 drawn from x=9) plus 14×11 thumbs at y=422. Falls back to volume.bmp if omitted.",
+      "tips": [
+        "Frame 0 (y=0) is centered balance; Frame 27 (y=405) is full Left or Right pan.",
+        "Winamp samples starting at x=9 (width 38px) out of the 68px-wide sheet."
+      ],
+      "zones": [
+        {
+          "id": "bal.frames",
+          "x": 9,
+          "y": 0,
+          "w": 38,
+          "h": 420,
+          "title": "28 Balance Frames",
+          "where": "Main (177,57)",
+          "summary": "28 stacked 38×15 frames (at x=9) swapped by absolute distance from center."
+        },
+        {
+          "id": "bal.thumb.dn",
+          "x": 0,
+          "y": 422,
+          "w": 14,
+          "h": 11,
+          "title": "Balance Thumb (pressed)",
+          "where": "Main (177..201,58)",
+          "summary": "14×11 balance knob while dragged."
+        },
+        {
+          "id": "bal.thumb",
+          "x": 15,
+          "y": 422,
+          "w": 14,
+          "h": 11,
+          "title": "Balance Thumb (idle)",
+          "where": "Main (177..201,58)",
+          "summary": "14×11 balance knob at rest."
+        }
+      ],
+      "compat": {
+        "badge": "Optional",
+        "note": "Optional dedicated balance slider sheet. When omitted, Winamp and walkit fall back to reusing volume.bmp."
+      }
+    },
+    {
+      "file": "monoster.bmp",
+      "title": "Mono / Stereo Indicators",
+      "dimensions": "56×24",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Active (row 0) and inactive (row 1) badges for STEREO (29×12) and MONO (27×12).",
+      "tips": [
+        "STEREO is on the left (x=0..28) in the sprite sheet, even though MONO sits to the left of STEREO on the Main window."
+      ],
+      "zones": [
+        {
+          "id": "stereo.on",
+          "x": 0,
+          "y": 0,
+          "w": 29,
+          "h": 12,
+          "title": "STEREO (active)",
+          "where": "Main (239,41)",
+          "summary": "Lit STEREO indicator."
+        },
+        {
+          "id": "stereo.off",
+          "x": 0,
+          "y": 12,
+          "w": 29,
+          "h": 12,
+          "title": "STEREO (inactive)",
+          "where": "Main (239,41)",
+          "summary": "Dim STEREO indicator."
+        },
+        {
+          "id": "mono.on",
+          "x": 29,
+          "y": 0,
+          "w": 27,
+          "h": 12,
+          "title": "MONO (active)",
+          "where": "Main (212,41)",
+          "summary": "Lit MONO indicator."
+        },
+        {
+          "id": "mono.off",
+          "x": 29,
+          "y": 12,
+          "w": 27,
+          "h": 12,
+          "title": "MONO (inactive)",
+          "where": "Main (212,41)",
+          "summary": "Dim MONO indicator."
+        }
+      ]
+    },
+    {
+      "file": "playpaus.bmp",
+      "title": "Playback Status Icons",
+      "dimensions": "42×9",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "9×9 Play, Pause, and Stop status icons plus the 2–3px working/buffering LED dot beside the play triangle.",
+      "tips": [
+        "Drawn inside the left LCD bay at (26,28), with the 2–3px LED dot right in front at (24,28).",
+        "Winamp laid out four 9×9 tiles (0, 9, 18, 27 = 36 px), where the 4th tile (27..35) is blank background. Winamp only blits its left 2×9 strip (27..28) to clear the LED when paused/stopped, so x=29..35 is genuinely unused padding.",
+        "The two 3×9 LED dots at x=36 (green: playing/working) and x=39 (red: buffering/stalled) only appear while playing. walkit's Player transport only models Playing/Paused/Stopped, so x=39 is painted for Winamp 5 compatibility."
+      ],
+      "zones": [
+        {
+          "id": "st.play",
+          "x": 0,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Playing Icon",
+          "where": "Main (26,28)",
+          "summary": "9×9 play triangle shown during playback."
+        },
+        {
+          "id": "st.pause",
+          "x": 9,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Paused Icon",
+          "where": "Main (26,28)",
+          "summary": "9×9 pause bars shown while paused."
+        },
+        {
+          "id": "st.stop",
+          "x": 18,
+          "y": 0,
+          "w": 9,
+          "h": 9,
+          "title": "Stopped Icon",
+          "where": "Main (26,28)",
+          "summary": "9×9 stop square shown when stopped."
+        },
+        {
+          "id": "st.play.off",
+          "x": 27,
+          "y": 0,
+          "w": 2,
+          "h": 9,
+          "title": "LED Clear (Paused / Stopped)",
+          "where": "Main (24,28)",
+          "summary": "2×9 background slice drawn at (24,28) to erase the LED dot whenever playback is paused or stopped (columns 29..35 next to it are unused padding from Winamp's 4th 9×9 tile)."
+        },
+        {
+          "id": "st.work.on",
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 9,
+          "title": "Play / Working LED (Lit)",
+          "where": "Main (24,28)",
+          "summary": "3×9 lit green/accent LED dot drawn at (24,28) in front of the play triangle while playing."
+        },
+        {
+          "id": "st.work.off",
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 9,
+          "title": "Buffering / Stalled LED (Winamp 5)",
+          "where": "Main (24,28)",
+          "summary": "3×9 red/warning dot flashed by Winamp 2/5 during playback when a stream buffers or disk I/O stalls. Not shown when paused/stopped (that uses st.play.off at x=27) and not triggered by walkit's Playing/Paused/Stopped transport."
+        }
+      ]
+    },
+    {
+      "file": "numbers.bmp",
+      "title": "LED Time Digits",
+      "dimensions": "99×13",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "11 horizontal 9×13 cells for digits 0–9 plus a blank space. Used for the Main window's elapsed/remaining time display.",
+      "tips": [
+        "Include nums_ex.bmp (108×13) instead if you want an explicit minus sign '-' at cell 11 (x=99) for remaining-time mode."
+      ],
+      "zones": [
+        {
+          "id": "num.0",
+          "x": 0,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '0'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '0'."
+        },
+        {
+          "id": "num.1",
+          "x": 9,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '1'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '1'."
+        },
+        {
+          "id": "num.2",
+          "x": 18,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '2'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '2'."
+        },
+        {
+          "id": "num.3",
+          "x": 27,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '3'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '3'."
+        },
+        {
+          "id": "num.4",
+          "x": 36,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '4'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '4'."
+        },
+        {
+          "id": "num.5",
+          "x": 45,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '5'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '5'."
+        },
+        {
+          "id": "num.6",
+          "x": 54,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '6'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '6'."
+        },
+        {
+          "id": "num.7",
+          "x": 63,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '7'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '7'."
+        },
+        {
+          "id": "num.8",
+          "x": 72,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '8'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '8'."
+        },
+        {
+          "id": "num.9",
+          "x": 81,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '9'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '9'."
+        },
+        {
+          "id": "num.blank",
+          "x": 90,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Blank Digit",
+          "where": "Main (36..90,26)",
+          "summary": "9×13 empty background cell."
+        }
+      ]
+    },
+    {
+      "file": "nums_ex.bmp",
+      "title": "Extended LED Time Digits (with '-')",
+      "dimensions": "108×13",
+      "window": "Main Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Same as numbers.bmp plus a 12th cell at x=99 for the minus '-' sign in remaining-time mode.",
+      "tips": [
+        "Optional: if omitted, Winamp falls back to numbers.bmp and synthesizes a 5×1 dash."
+      ],
+      "zones": [
+        {
+          "id": "num.0",
+          "x": 0,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '0'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '0'."
+        },
+        {
+          "id": "num.1",
+          "x": 9,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '1'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '1'."
+        },
+        {
+          "id": "num.2",
+          "x": 18,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '2'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '2'."
+        },
+        {
+          "id": "num.3",
+          "x": 27,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '3'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '3'."
+        },
+        {
+          "id": "num.4",
+          "x": 36,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '4'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '4'."
+        },
+        {
+          "id": "num.5",
+          "x": 45,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '5'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '5'."
+        },
+        {
+          "id": "num.6",
+          "x": 54,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '6'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '6'."
+        },
+        {
+          "id": "num.7",
+          "x": 63,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '7'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '7'."
+        },
+        {
+          "id": "num.8",
+          "x": 72,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '8'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '8'."
+        },
+        {
+          "id": "num.9",
+          "x": 81,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Digit '9'",
+          "where": "Main (48..90,26)",
+          "summary": "9×13 glyph for '9'."
+        },
+        {
+          "id": "num.blank",
+          "x": 90,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Blank Digit",
+          "where": "Main (36..90,26)",
+          "summary": "9×13 empty background cell."
+        },
+        {
+          "id": "num.minus",
+          "x": 99,
+          "y": 0,
+          "w": 9,
+          "h": 13,
+          "title": "Minus Sign '-'",
+          "where": "Main (36,26)",
+          "summary": "9×13 minus glyph shown in remaining-time display mode."
+        }
+      ],
+      "compat": {
+        "badge": "Winamp 2.6+",
+        "note": "Optional extension to numbers.bmp adding a dedicated minus sign glyph for remaining-time display. Winamp 2.0-2.5 falls back to numbers.bmp."
+      }
+    },
+    {
+      "file": "text.bmp",
+      "title": "5×6 Bitmap Font",
+      "dimensions": "155×18",
+      "window": "Main & Playlist Shade",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Fixed 5×6 monospace character grid across 3 rows used for the song title ticker, kbps, kHz, and shade-bar titles.",
+      "tips": [
+        "Every glyph is strictly 5×6 pixels. Lowercase letters are automatically uppercased."
+      ],
+      "zones": [
+        {
+          "id": "row0.A-Z",
+          "x": 0,
+          "y": 0,
+          "w": 155,
+          "h": 6,
+          "title": "Row 0: A–Z \" @",
+          "where": "Main ticker & shade",
+          "summary": "Uppercase A–Z (cells 0..25), quote '\"' (26), '@' (27), plus blank padding."
+        },
+        {
+          "id": "row1.0-9",
+          "x": 0,
+          "y": 6,
+          "w": 155,
+          "h": 6,
+          "title": "Row 1: 0–9 & punctuation",
+          "where": "Main kbps/kHz & ticker",
+          "summary": "0–9 (0..9), ellipsis, :, (, ), -, ', !, _, +, \\, /, [, ], ^, &, %, ., =, $, #."
+        },
+        {
+          "id": "row2.ext",
+          "x": 0,
+          "y": 12,
+          "w": 155,
+          "h": 6,
+          "title": "Row 2: Accents & space",
+          "where": "Main ticker",
+          "summary": "Â, Ö, Ä, ?, *, and space cell."
+        }
+      ]
+    },
+    {
+      "file": "eqmain.bmp",
+      "title": "Equalizer Window",
+      "dimensions": "275×315",
+      "window": "Equalizer",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/sprite-sheets/",
+      "summary": "Complete 275×116 Equalizer backdrop, titlebars, ON/AUTO/PRESETS buttons, 28 slider background frames, thumbs, and live EQ curve graph.",
+      "tips": [
+        "The 28 slider frames (14×63 each) are laid out across two rows of 14 frames starting at x=13, spaced 15px apart (1px divider between frames).",
+        "The 1×19 strip at (115,294) colors the live EQ frequency curve from +12 dB (top) down to -12 dB (bottom)."
+      ],
+      "zones": [
+        {
+          "id": "eq.bg",
+          "x": 0,
+          "y": 0,
+          "w": 275,
+          "h": 116,
+          "title": "EQ Window Background",
+          "where": "Equalizer (0,0)",
+          "summary": "Main 275×116 equalizer chassis."
+        },
+        {
+          "id": "eq.close",
+          "x": 0,
+          "y": 116,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (idle)",
+          "where": "Equalizer (264,3)",
+          "summary": "9×9 close button."
+        },
+        {
+          "id": "eq.close.dn",
+          "x": 0,
+          "y": 125,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (pressed)",
+          "where": "Equalizer (264,3)",
+          "summary": "9×9 close button while pressed."
+        },
+        {
+          "id": "eq.on.off",
+          "x": 10,
+          "y": 119,
+          "w": 25,
+          "h": 12,
+          "title": "ON Button (off)",
+          "where": "Equalizer (14,18)",
+          "summary": "EQ power toggle, off."
+        },
+        {
+          "id": "eq.auto.off",
+          "x": 35,
+          "y": 119,
+          "w": 33,
+          "h": 12,
+          "title": "AUTO Button (off)",
+          "where": "Equalizer (39,18)",
+          "summary": "Auto-preset toggle, off."
+        },
+        {
+          "id": "eq.on",
+          "x": 69,
+          "y": 119,
+          "w": 25,
+          "h": 12,
+          "title": "ON Button (on)",
+          "where": "Equalizer (14,18)",
+          "summary": "EQ power toggle, active."
+        },
+        {
+          "id": "eq.auto",
+          "x": 94,
+          "y": 119,
+          "w": 33,
+          "h": 12,
+          "title": "AUTO Button (on)",
+          "where": "Equalizer (39,18)",
+          "summary": "Auto-preset toggle, active."
+        },
+        {
+          "id": "eq.on.off.dn",
+          "x": 128,
+          "y": 119,
+          "w": 25,
+          "h": 12,
+          "title": "ON (off, pressed)",
+          "where": "Equalizer (14,18)",
+          "summary": "EQ power toggle pressed while off."
+        },
+        {
+          "id": "eq.auto.off.dn",
+          "x": 153,
+          "y": 119,
+          "w": 33,
+          "h": 12,
+          "title": "AUTO (off, pressed)",
+          "where": "Equalizer (39,18)",
+          "summary": "AUTO toggle pressed while off."
+        },
+        {
+          "id": "eq.on.dn",
+          "x": 187,
+          "y": 119,
+          "w": 25,
+          "h": 12,
+          "title": "ON (on, pressed)",
+          "where": "Equalizer (14,18)",
+          "summary": "EQ power toggle pressed while on."
+        },
+        {
+          "id": "eq.auto.dn",
+          "x": 212,
+          "y": 119,
+          "w": 33,
+          "h": 12,
+          "title": "AUTO (on, pressed)",
+          "where": "Equalizer (39,18)",
+          "summary": "AUTO toggle pressed while on."
+        },
+        {
+          "id": "eq.title.act",
+          "x": 0,
+          "y": 134,
+          "w": 275,
+          "h": 14,
+          "title": "EQ Titlebar (active)",
+          "where": "Equalizer (0,0)",
+          "summary": "Focused Equalizer titlebar."
+        },
+        {
+          "id": "eq.title.inact",
+          "x": 0,
+          "y": 149,
+          "w": 275,
+          "h": 14,
+          "title": "EQ Titlebar (inactive)",
+          "where": "Equalizer (0,0)",
+          "summary": "Unfocused Equalizer titlebar."
+        },
+        {
+          "id": "eq.thumb",
+          "x": 0,
+          "y": 164,
+          "w": 11,
+          "h": 11,
+          "title": "Slider Thumb (idle)",
+          "where": "Equalizer bands",
+          "summary": "11×11 draggable knob shared by Preamp and all 10 bands."
+        },
+        {
+          "id": "eq.thumb.dn",
+          "x": 0,
+          "y": 176,
+          "w": 11,
+          "h": 11,
+          "title": "Slider Thumb (pressed)",
+          "where": "Equalizer bands",
+          "summary": "11×11 knob while dragged."
+        },
+        {
+          "id": "eq.sliders.1",
+          "x": 13,
+          "y": 164,
+          "w": 210,
+          "h": 63,
+          "title": "Slider Frames 0–13",
+          "where": "Equalizer (21..240,38)",
+          "summary": "First 14 slider background frames (14×63 each, 15px stride, -12 dB to 0 dB)."
+        },
+        {
+          "id": "eq.sliders.2",
+          "x": 13,
+          "y": 229,
+          "w": 210,
+          "h": 63,
+          "title": "Slider Frames 14–27",
+          "where": "Equalizer (21..240,38)",
+          "summary": "Upper 14 slider background frames (14×63 each, 15px stride, 0 dB to +12 dB)."
+        },
+        {
+          "id": "eq.presets",
+          "x": 224,
+          "y": 164,
+          "w": 44,
+          "h": 12,
+          "title": "PRESETS (idle)",
+          "where": "Equalizer (217,18)",
+          "summary": "EQ Presets menu button."
+        },
+        {
+          "id": "eq.presets.dn",
+          "x": 224,
+          "y": 176,
+          "w": 44,
+          "h": 12,
+          "title": "PRESETS (pressed)",
+          "where": "Equalizer (217,18)",
+          "summary": "EQ Presets button while pressed."
+        },
+        {
+          "id": "eq.graph",
+          "x": 0,
+          "y": 294,
+          "w": 113,
+          "h": 19,
+          "title": "EQ Curve Backdrop",
+          "where": "Equalizer (86,17)",
+          "summary": "113×19 background behind the live EQ frequency curve."
+        },
+        {
+          "id": "eq.graph.col",
+          "x": 115,
+          "y": 294,
+          "w": 1,
+          "h": 19,
+          "title": "EQ Curve Color Ramp",
+          "where": "Equalizer (88..196,17)",
+          "summary": "1×19 vertical color gradient sampled to draw each column of the EQ curve."
+        },
+        {
+          "id": "eq.graph.preamp",
+          "x": 0,
+          "y": 314,
+          "w": 113,
+          "h": 1,
+          "title": "Preamp Zero Line",
+          "where": "Equalizer (86,17..35)",
+          "summary": "113×1 horizontal line showing the current Preamp level across the graph."
+        }
+      ]
+    },
+    {
+      "file": "eq_ex.bmp",
+      "title": "Equalizer Windowshade",
+      "dimensions": "275×82",
+      "window": "Equalizer Shade",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/anatomy/",
+      "summary": "Collapsed 275×14 Equalizer Windowshade bar (active/inactive), mini volume & balance marks, and shade/close buttons.",
+      "tips": [
+        "The 9×9 unshade button at (1,38) is also used when pressing Shade on the full Equalizer window."
+      ],
+      "zones": [
+        {
+          "id": "eq.shade.act",
+          "x": 0,
+          "y": 0,
+          "w": 275,
+          "h": 14,
+          "title": "EQ Shade (active)",
+          "where": "EQ Shade (0,0)",
+          "summary": "Focused 275×14 Equalizer shade bar."
+        },
+        {
+          "id": "eq.shade.inact",
+          "x": 0,
+          "y": 15,
+          "w": 275,
+          "h": 14,
+          "title": "EQ Shade (inactive)",
+          "where": "EQ Shade (0,0)",
+          "summary": "Unfocused 275×14 Equalizer shade bar."
+        },
+        {
+          "id": "eq.shade.vol",
+          "x": 1,
+          "y": 30,
+          "w": 9,
+          "h": 7,
+          "title": "Mini Volume Marks",
+          "where": "EQ Shade (61..155,4)",
+          "summary": "Three 3×7 markers (low, mid, high) for the mini volume bar."
+        },
+        {
+          "id": "eq.shade.bal",
+          "x": 11,
+          "y": 30,
+          "w": 9,
+          "h": 7,
+          "title": "Mini Balance Marks",
+          "where": "EQ Shade (164..203,4)",
+          "summary": "Three 3×7 markers (left, center, right) for the mini balance bar."
+        },
+        {
+          "id": "eq.unshade.dn",
+          "x": 1,
+          "y": 38,
+          "w": 9,
+          "h": 9,
+          "title": "Shade Button (normal EQ)",
+          "where": "Equalizer (254,3)",
+          "summary": "Pressed shade button on the full Equalizer window."
+        },
+        {
+          "id": "eq.shade.dn",
+          "x": 1,
+          "y": 47,
+          "w": 9,
+          "h": 9,
+          "title": "Unshade Button (shade)",
+          "where": "EQ Shade (254,3)",
+          "summary": "Pressed unshade button on the EQ shade bar."
+        },
+        {
+          "id": "eq.close.dn",
+          "x": 11,
+          "y": 47,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (shade)",
+          "where": "EQ Shade (264,3)",
+          "summary": "Pressed close button on the EQ shade bar."
+        }
+      ],
+      "compat": {
+        "badge": "Winamp 2.x+",
+        "note": "Optional Equalizer Windowshade sheet. Only needed when skinning the compact collapsed EQ bar."
+      }
+    },
+    {
+      "file": "pledit.bmp",
+      "title": "Playlist Editor Frame & Menus",
+      "dimensions": "280×186",
+      "window": "Playlist Editor",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/anatomy/",
+      "summary": "9-slice tiled Playlist Editor frame (resizes in 25×29 steps), scrollbar thumb, Playlist shade bar, and pop-up ADD/REM/SEL/MISC/LIST button columns.",
+      "tips": [
+        "Pair with pledit.txt to set track text colors (Normal, Current, NormalBG, SelectedBG) and font family.",
+        "When widened past 325px, Winamp inserts pl.bot.vis (75×38) into the bottom bar."
+      ],
+      "zones": [
+        {
+          "id": "pl.tl.act",
+          "x": 0,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (active)",
+          "where": "Playlist (0,0)",
+          "summary": "Top-left titlebar corner, focused."
+        },
+        {
+          "id": "pl.title.act",
+          "x": 26,
+          "y": 0,
+          "w": 100,
+          "h": 20,
+          "title": "Title Center (active)",
+          "where": "Playlist top center",
+          "summary": "Centered 100×20 'PLAYLIST' banner, focused."
+        },
+        {
+          "id": "pl.top.fill.act",
+          "x": 127,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (active)",
+          "where": "Playlist top edge",
+          "summary": "25×20 repeating tile filling gaps beside the title."
+        },
+        {
+          "id": "pl.tr.act",
+          "x": 153,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (active)",
+          "where": "Playlist (w-25,0)",
+          "summary": "Top-right titlebar corner with shade & close buttons."
+        },
+        {
+          "id": "pl.bot.fill",
+          "x": 179,
+          "y": 0,
+          "w": 25,
+          "h": 38,
+          "title": "Bottom Spacer Tile",
+          "where": "Playlist bottom edge",
+          "summary": "25×38 repeating filler tile when widened past 275px."
+        },
+        {
+          "id": "pl.bot.vis",
+          "x": 205,
+          "y": 0,
+          "w": 75,
+          "h": 38,
+          "title": "Bottom Mini-Vis",
+          "where": "Playlist bottom bar",
+          "summary": "75×38 mini-visualizer slot shown when widened past 325px."
+        },
+        {
+          "id": "pl.tl.inact",
+          "x": 0,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (inactive)",
+          "where": "Playlist (0,0)",
+          "summary": "Top-left corner, unfocused."
+        },
+        {
+          "id": "pl.title.inact",
+          "x": 26,
+          "y": 21,
+          "w": 100,
+          "h": 20,
+          "title": "Title Center (inactive)",
+          "where": "Playlist top center",
+          "summary": "Centered title banner, unfocused."
+        },
+        {
+          "id": "pl.top.fill.inact",
+          "x": 127,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (inactive)",
+          "where": "Playlist top edge",
+          "summary": "Repeating top filler tile, unfocused."
+        },
+        {
+          "id": "pl.tr.inact",
+          "x": 153,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (inactive)",
+          "where": "Playlist (w-25,0)",
+          "summary": "Top-right corner, unfocused."
+        },
+        {
+          "id": "pl.left.edge",
+          "x": 0,
+          "y": 42,
+          "w": 12,
+          "h": 29,
+          "title": "Left Border Tile",
+          "where": "Playlist (0,20..h-38)",
+          "summary": "12×29 repeating left frame border."
+        },
+        {
+          "id": "pl.right.edge",
+          "x": 31,
+          "y": 42,
+          "w": 20,
+          "h": 29,
+          "title": "Right Border & Scroll Track",
+          "where": "Playlist (w-20,20..h-38)",
+          "summary": "20×29 repeating right border containing the 8px scrollbar track."
+        },
+        {
+          "id": "pl.close.dn",
+          "x": 52,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (pressed)",
+          "where": "Playlist (w-11,3)",
+          "summary": "Pressed close button (normal & shade)."
+        },
+        {
+          "id": "pl.shade.dn",
+          "x": 62,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Shade Button (pressed)",
+          "where": "Playlist (w-20,3)",
+          "summary": "Pressed collapse-to-shade button."
+        },
+        {
+          "id": "pl.unshade.dn",
+          "x": 150,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Unshade Button (pressed)",
+          "where": "PL Shade (w-20,3)",
+          "summary": "Pressed restore-from-shade button."
+        },
+        {
+          "id": "pl.scroll.thumb",
+          "x": 52,
+          "y": 53,
+          "w": 8,
+          "h": 18,
+          "title": "Scrollbar Thumb (idle)",
+          "where": "Playlist (w-15,y)",
+          "summary": "8×18 draggable playlist scrollbar thumb."
+        },
+        {
+          "id": "pl.scroll.thumb.dn",
+          "x": 61,
+          "y": 53,
+          "w": 8,
+          "h": 18,
+          "title": "Scrollbar Thumb (pressed)",
+          "where": "Playlist (w-15,y)",
+          "summary": "8×18 scrollbar thumb while dragged."
+        },
+        {
+          "id": "pl.shade.left",
+          "x": 72,
+          "y": 42,
+          "w": 25,
+          "h": 14,
+          "title": "Shade Left Cap",
+          "where": "PL Shade (0,0)",
+          "summary": "Left 25×14 endcap of Playlist Windowshade."
+        },
+        {
+          "id": "pl.shade.fill",
+          "x": 72,
+          "y": 57,
+          "w": 25,
+          "h": 14,
+          "title": "Shade Fill Tile",
+          "where": "PL Shade (25..w-50,0)",
+          "summary": "Repeating 25×14 middle tile of Playlist Windowshade."
+        },
+        {
+          "id": "pl.shade.right.act",
+          "x": 99,
+          "y": 42,
+          "w": 50,
+          "h": 14,
+          "title": "Shade Right (active)",
+          "where": "PL Shade (w-50,0)",
+          "summary": "Right 50×14 endcap (focused) with resize, unshade & close."
+        },
+        {
+          "id": "pl.shade.right.inact",
+          "x": 99,
+          "y": 57,
+          "w": 50,
+          "h": 14,
+          "title": "Shade Right (inactive)",
+          "where": "PL Shade (w-50,0)",
+          "summary": "Right 50×14 endcap (unfocused)."
+        },
+        {
+          "id": "pl.bl",
+          "x": 0,
+          "y": 72,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Left Control Bar",
+          "where": "Playlist (0,h-38)",
+          "summary": "125×38 bottom-left panel containing ADD, REM, SEL, MISC buttons."
+        },
+        {
+          "id": "pl.br",
+          "x": 126,
+          "y": 72,
+          "w": 150,
+          "h": 38,
+          "title": "Bottom-Right Control Bar",
+          "where": "Playlist (w-150,h-38)",
+          "summary": "150×38 bottom-right panel with mini transport, time readout, LIST button & resize grip."
+        },
+        {
+          "id": "pl.menu.add",
+          "x": 0,
+          "y": 111,
+          "w": 44,
+          "h": 54,
+          "title": "ADD Pop-up Buttons",
+          "where": "Playlist ADD menu",
+          "summary": "3 stacked 22×18 idle/pressed pairs (ADD URL, ADD DIR, ADD FILE)."
+        },
+        {
+          "id": "pl.menu.rem",
+          "x": 54,
+          "y": 111,
+          "w": 44,
+          "h": 72,
+          "title": "REM Pop-up Buttons",
+          "where": "Playlist REM menu",
+          "summary": "4 stacked 22×18 idle/pressed pairs (REM ALL, CROP, REM SEL, MISC)."
+        },
+        {
+          "id": "pl.menu.sel",
+          "x": 104,
+          "y": 111,
+          "w": 44,
+          "h": 54,
+          "title": "SEL Pop-up Buttons",
+          "where": "Playlist SEL menu",
+          "summary": "3 stacked 22×18 idle/pressed pairs (INV SEL, SEL ZERO, SEL ALL)."
+        },
+        {
+          "id": "pl.menu.misc",
+          "x": 154,
+          "y": 111,
+          "w": 44,
+          "h": 54,
+          "title": "MISC Pop-up Buttons",
+          "where": "Playlist MISC menu",
+          "summary": "3 stacked 22×18 idle/pressed pairs (SORT, FILE INFO, MISC OPTS)."
+        },
+        {
+          "id": "pl.menu.list",
+          "x": 204,
+          "y": 111,
+          "w": 44,
+          "h": 54,
+          "title": "LIST Pop-up Buttons",
+          "where": "Playlist LIST menu",
+          "summary": "3 stacked 22×18 idle/pressed pairs (NEW LIST, SAVE LIST, LOAD LIST)."
+        }
+      ]
+    },
+    {
+      "file": "gen.bmp",
+      "title": "Generic / Media Library Window Frame",
+      "dimensions": "200×120",
+      "window": "Media Library & Plugins",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/#generic--library-windows-genbmp--genexbmp",
+      "summary": "Tiled window frame and proportional bitmap title font used by the Media Library, AVS, and third-party plugin windows.",
+      "tips": [
+        "Add [Misc] UseGenNums=1 in pledit.txt to enable the 0123456789-: titlebar digit rows at y=72 and y=80.",
+        "gen.left.bot (158,42) and gen.right.bot (170,42) draw the bottom 24px of the side borders right above the bottom bar."
+      ],
+      "zones": [
+        {
+          "id": "gen.tl.act",
+          "x": 0,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (active)",
+          "where": "Gen (0,0)",
+          "summary": "Top-left titlebar corner, focused."
+        },
+        {
+          "id": "gen.tcap.l.act",
+          "x": 26,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Title Left Cap (active)",
+          "where": "Gen titlebar",
+          "summary": "Left decorative cap flanking the window title."
+        },
+        {
+          "id": "gen.tmid.act",
+          "x": 52,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Title Center Tile (active)",
+          "where": "Gen titlebar",
+          "summary": "Repeating 25×20 backdrop behind the title letters."
+        },
+        {
+          "id": "gen.tcap.r.act",
+          "x": 78,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Title Right Cap (active)",
+          "where": "Gen titlebar",
+          "summary": "Right decorative cap flanking the window title."
+        },
+        {
+          "id": "gen.tfill.act",
+          "x": 104,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (active)",
+          "where": "Gen titlebar",
+          "summary": "Repeating 25×20 spacer tile between corners and title."
+        },
+        {
+          "id": "gen.tr.act",
+          "x": 130,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (active)",
+          "where": "Gen (w-25,0)",
+          "summary": "Top-right titlebar corner with close button."
+        },
+        {
+          "id": "gen.tl.inact",
+          "x": 0,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (inactive)",
+          "where": "Gen (0,0)",
+          "summary": "Top-left corner, unfocused."
+        },
+        {
+          "id": "gen.tcap.l.inact",
+          "x": 26,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Title Left Cap (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Left title cap, unfocused."
+        },
+        {
+          "id": "gen.tmid.inact",
+          "x": 52,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Title Center Tile (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Title backdrop tile, unfocused."
+        },
+        {
+          "id": "gen.tcap.r.inact",
+          "x": 78,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Title Right Cap (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Right title cap, unfocused."
+        },
+        {
+          "id": "gen.tfill.inact",
+          "x": 104,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Top filler tile, unfocused."
+        },
+        {
+          "id": "gen.tr.inact",
+          "x": 130,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (inactive)",
+          "where": "Gen (w-25,0)",
+          "summary": "Top-right corner, unfocused."
+        },
+        {
+          "id": "gen.bl",
+          "x": 0,
+          "y": 42,
+          "w": 125,
+          "h": 14,
+          "title": "Bottom-Left Bar",
+          "where": "Gen (0,h-14)",
+          "summary": "125×14 bottom-left frame edge."
+        },
+        {
+          "id": "gen.br",
+          "x": 0,
+          "y": 57,
+          "w": 125,
+          "h": 14,
+          "title": "Bottom-Right Bar (with Resize Grip)",
+          "where": "Gen (w-125,h-14)",
+          "summary": "125×14 bottom-right frame edge. Draw the 7×7 resize grip inside this bar at (112,59); Winamp shows it on resizable AVS/Library/Gen windows."
+        },
+        {
+          "id": "gen.grip",
+          "x": 112,
+          "y": 59,
+          "w": 7,
+          "h": 7,
+          "title": "Resize Grip (inside Bottom-Right Bar)",
+          "where": "Gen (w-13,h-12)",
+          "summary": "7×7 diagonal resize handle drawn inside gen.br; visible on resizable windows (AVS, Media Library, resizable plugins)."
+        },
+        {
+          "id": "gen.left.edge",
+          "x": 127,
+          "y": 42,
+          "w": 11,
+          "h": 29,
+          "title": "Left Border Tile",
+          "where": "Gen (0,20..)",
+          "summary": "11×29 repeating left border."
+        },
+        {
+          "id": "gen.right.edge",
+          "x": 139,
+          "y": 42,
+          "w": 8,
+          "h": 29,
+          "title": "Right Border Tile",
+          "where": "Gen (w-8,20..)",
+          "summary": "8×29 repeating right border."
+        },
+        {
+          "id": "gen.close.dn",
+          "x": 148,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (pressed)",
+          "where": "Gen (w-11,3)",
+          "summary": "9×9 pressed close button."
+        },
+        {
+          "id": "gen.left.bot",
+          "x": 158,
+          "y": 42,
+          "w": 11,
+          "h": 24,
+          "title": "Left Lower Edge",
+          "where": "Gen (0,h-38)",
+          "summary": "11×24 lower-left border segment right above the bottom bar."
+        },
+        {
+          "id": "gen.right.bot",
+          "x": 170,
+          "y": 42,
+          "w": 8,
+          "h": 24,
+          "title": "Right Lower Edge",
+          "where": "Gen (w-8,h-38)",
+          "summary": "8×24 lower-right border segment right above the bottom bar."
+        },
+        {
+          "id": "gen.bfill",
+          "x": 127,
+          "y": 72,
+          "w": 25,
+          "h": 14,
+          "title": "Bottom Fill Tile",
+          "where": "Gen (125..w-125,h-14)",
+          "summary": "25×14 repeating bottom edge filler."
+        },
+        {
+          "id": "gen.nosize",
+          "x": 118,
+          "y": 72,
+          "w": 7,
+          "h": 7,
+          "title": "No-Resize Cover Patch",
+          "where": "Gen (w-13,h-12) when fixed-size",
+          "summary": "7×7 plain background patch Winamp blits over the grip at (112,59) when a gen window cannot be resized."
+        },
+        {
+          "id": "gen.nums.act",
+          "x": 0,
+          "y": 72,
+          "w": 60,
+          "h": 7,
+          "title": "Title Digits (active)",
+          "where": "Gen titlebar",
+          "summary": "Active 0123456789-: glyphs (enabled by [Misc] UseGenNums=1 in pledit.txt)."
+        },
+        {
+          "id": "gen.nums.inact",
+          "x": 0,
+          "y": 80,
+          "w": 60,
+          "h": 7,
+          "title": "Title Digits (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Inactive 0123456789-: glyphs."
+        },
+        {
+          "id": "gen.font.act",
+          "x": 0,
+          "y": 88,
+          "w": 155,
+          "h": 7,
+          "title": "Title Font A–Z (active)",
+          "where": "Gen titlebar",
+          "summary": "Proportional uppercase A–Z bitmap font for focused titles."
+        },
+        {
+          "id": "gen.font.inact",
+          "x": 0,
+          "y": 96,
+          "w": 155,
+          "h": 7,
+          "title": "Title Font A–Z (inactive)",
+          "where": "Gen titlebar",
+          "summary": "Proportional uppercase A–Z bitmap font for unfocused titles."
+        }
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Shared frame chrome for Media Library, Video, AVS, and plugin windows. Older Winamp 2.0-2.8 builds ignore extended title and font rows."
+      }
+    },
+    {
+      "file": "genex.bmp",
+      "title": "Library Controls & 24-Color Palette",
+      "dimensions": "130×75",
+      "window": "Media Library & Plugins",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/#genexbmps-hidden-24-color-palette-row",
+      "summary": "Dialog buttons, scrollbars, and a hidden 24-color palette encoded on row y=0 (x=48..95, every 2px) that themes the Media Library and plugin windows.",
+      "tips": [
+        "Each palette color sits at (48 + 2*index, 0). Cyan #00C6FF or matching pixel (111,0) marks a slot unset.",
+        "Hover individual pixels inside palette.24 in walkit-studio to see the exact slot name live."
+      ],
+      "palette_slots": [
+        "ItemBg (list background)",
+        "ItemFg (list text)",
+        "WindowBg (dialog background)",
+        "ButtonFg (button text)",
+        "WindowFg (dialog text)",
+        "Hilite (highlight / bevel)",
+        "SelColor (selected item bg)",
+        "ListHeaderBg",
+        "ListHeaderFont",
+        "ListHeaderFrameTop",
+        "ListHeaderFrameMiddle",
+        "ListHeaderFrameBottom",
+        "ListHeaderEmptyBg",
+        "ScrollbarFg (thumb)",
+        "ScrollbarBg (track)",
+        "ScrollbarInvFg (inactive thumb)",
+        "ScrollbarInvBg (inactive track)",
+        "ScrollbarDeadArea",
+        "SelbarFg (active sel text)",
+        "SelbarBg (active sel bg)",
+        "InactSelbarFg (inactive sel text)",
+        "InactSelbarBg (inactive sel bg)",
+        "ItemBg2 (alt row bg)",
+        "ItemFg2 (alt row text)"
+      ],
+      "zones": [
+        {
+          "id": "btn.normal",
+          "x": 0,
+          "y": 0,
+          "w": 47,
+          "h": 15,
+          "title": "Dialog Button (idle)",
+          "where": "Library / Plugins",
+          "summary": "47×15 standard push button background."
+        },
+        {
+          "id": "btn.down",
+          "x": 0,
+          "y": 15,
+          "w": 47,
+          "h": 15,
+          "title": "Dialog Button (pressed)",
+          "where": "Library / Plugins",
+          "summary": "47×15 push button while pressed."
+        },
+        {
+          "id": "palette.24",
+          "x": 48,
+          "y": 0,
+          "w": 48,
+          "h": 2,
+          "title": "24-Color Palette Row",
+          "where": "Library / Plugins",
+          "summary": "24 RGB palette slots at x=48+2*i, y=0. #00C6FF or pixel x=111 = unset."
+        },
+        {
+          "id": "scroll.up",
+          "x": 0,
+          "y": 31,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Up (idle)",
+          "where": "Library scrollbars",
+          "summary": "14×14 vertical scrollbar up arrow."
+        },
+        {
+          "id": "scroll.dn",
+          "x": 14,
+          "y": 31,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Down (idle)",
+          "where": "Library scrollbars",
+          "summary": "14×14 vertical scrollbar down arrow."
+        },
+        {
+          "id": "scroll.up.dn",
+          "x": 28,
+          "y": 31,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Up (pressed)",
+          "where": "Library scrollbars",
+          "summary": "14×14 up arrow while pressed."
+        },
+        {
+          "id": "scroll.dn.dn",
+          "x": 42,
+          "y": 31,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Down (pressed)",
+          "where": "Library scrollbars",
+          "summary": "14×14 down arrow while pressed."
+        },
+        {
+          "id": "scroll.left",
+          "x": 0,
+          "y": 45,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Left (idle)",
+          "where": "Library scrollbars",
+          "summary": "14×14 horizontal scrollbar left arrow."
+        },
+        {
+          "id": "scroll.right",
+          "x": 14,
+          "y": 45,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Right (idle)",
+          "where": "Library scrollbars",
+          "summary": "14×14 horizontal scrollbar right arrow."
+        },
+        {
+          "id": "scroll.left.dn",
+          "x": 28,
+          "y": 45,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Left (pressed)",
+          "where": "Library scrollbars",
+          "summary": "14×14 left arrow while pressed."
+        },
+        {
+          "id": "scroll.right.dn",
+          "x": 42,
+          "y": 45,
+          "w": 14,
+          "h": 14,
+          "title": "Scroll Right (pressed)",
+          "where": "Library scrollbars",
+          "summary": "14×14 right arrow while pressed."
+        },
+        {
+          "id": "vthumb",
+          "x": 56,
+          "y": 31,
+          "w": 14,
+          "h": 28,
+          "title": "Vertical Thumb (idle)",
+          "where": "Library scrollbars",
+          "summary": "14×28 vertical scrollbar thumb."
+        },
+        {
+          "id": "vthumb.dn",
+          "x": 70,
+          "y": 31,
+          "w": 14,
+          "h": 28,
+          "title": "Vertical Thumb (pressed)",
+          "where": "Library scrollbars",
+          "summary": "14×28 vertical scrollbar thumb while dragged."
+        },
+        {
+          "id": "hthumb",
+          "x": 84,
+          "y": 31,
+          "w": 28,
+          "h": 14,
+          "title": "Horizontal Thumb (idle)",
+          "where": "Library scrollbars",
+          "summary": "28×14 horizontal scrollbar thumb."
+        },
+        {
+          "id": "hthumb.dn",
+          "x": 84,
+          "y": 45,
+          "w": 28,
+          "h": 14,
+          "title": "Horizontal Thumb (pressed)",
+          "where": "Library scrollbars",
+          "summary": "28×14 horizontal scrollbar thumb while dragged."
+        }
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Media Library and plugin window buttons, scrollbar parts, and 21-color palette row introduced in Winamp 2.9. Ignored by Winamp 2.0-2.8."
+      }
+    },
+    {
+      "file": "video.bmp",
+      "title": "Video Window Frame",
+      "dimensions": "235×120",
+      "window": "Video Window",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/#video-window-videobmp",
+      "summary": "Resizable Video window frame tiles and 5 bottom control buttons (Fullscreen, 1×, 2×, TV, Misc).",
+      "tips": [
+        "Set mbFG and mbBG under [Text] in pledit.txt to style the Video window's status line."
+      ],
+      "zones": [
+        {
+          "id": "vid.tl.act",
+          "x": 0,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (active)",
+          "where": "Video (0,0)",
+          "summary": "Top-left titlebar corner, focused."
+        },
+        {
+          "id": "vid.title.act",
+          "x": 26,
+          "y": 0,
+          "w": 100,
+          "h": 20,
+          "title": "Title Center (active)",
+          "where": "Video top center",
+          "summary": "Centered 100×20 'VIDEO' title banner."
+        },
+        {
+          "id": "vid.tfill.act",
+          "x": 127,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (active)",
+          "where": "Video top edge",
+          "summary": "25×20 repeating titlebar filler."
+        },
+        {
+          "id": "vid.tr.act",
+          "x": 153,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (active)",
+          "where": "Video (w-25,0)",
+          "summary": "Top-right corner with close button."
+        },
+        {
+          "id": "vid.tl.inact",
+          "x": 0,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Left (inactive)",
+          "where": "Video (0,0)",
+          "summary": "Top-left corner, unfocused."
+        },
+        {
+          "id": "vid.title.inact",
+          "x": 26,
+          "y": 21,
+          "w": 100,
+          "h": 20,
+          "title": "Title Center (inactive)",
+          "where": "Video top center",
+          "summary": "Centered title banner, unfocused."
+        },
+        {
+          "id": "vid.tfill.inact",
+          "x": 127,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top Fill Tile (inactive)",
+          "where": "Video top edge",
+          "summary": "Repeating top filler, unfocused."
+        },
+        {
+          "id": "vid.tr.inact",
+          "x": 153,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Top-Right (inactive)",
+          "where": "Video (w-25,0)",
+          "summary": "Top-right corner, unfocused."
+        },
+        {
+          "id": "vid.bl",
+          "x": 0,
+          "y": 42,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Left Bar",
+          "where": "Video (0,h-38)",
+          "summary": "125×38 bottom-left panel with the 5 idle video buttons."
+        },
+        {
+          "id": "vid.br",
+          "x": 0,
+          "y": 81,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Right Bar",
+          "where": "Video (w-125,h-38)",
+          "summary": "125×38 bottom-right panel with resize grip."
+        },
+        {
+          "id": "vid.left.edge",
+          "x": 127,
+          "y": 42,
+          "w": 11,
+          "h": 29,
+          "title": "Left Border Tile",
+          "where": "Video (0,20..h-38)",
+          "summary": "11×29 repeating left border."
+        },
+        {
+          "id": "vid.right.edge",
+          "x": 139,
+          "y": 42,
+          "w": 8,
+          "h": 29,
+          "title": "Right Border Tile",
+          "where": "Video (w-8,20..h-38)",
+          "summary": "8×29 repeating right border."
+        },
+        {
+          "id": "vid.close.dn",
+          "x": 148,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (pressed)",
+          "where": "Video (w-11,3)",
+          "summary": "9×9 pressed close button."
+        },
+        {
+          "id": "vid.btn.fs.dn",
+          "x": 158,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Fullscreen (pressed)",
+          "where": "Video (9,h-29)",
+          "summary": "Pressed Fullscreen button."
+        },
+        {
+          "id": "vid.btn.1x.dn",
+          "x": 173,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "1× Size (pressed)",
+          "where": "Video (24,h-29)",
+          "summary": "Pressed 1× video size button."
+        },
+        {
+          "id": "vid.btn.2x.dn",
+          "x": 188,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "2× Size (pressed)",
+          "where": "Video (39,h-29)",
+          "summary": "Pressed 2× video size button."
+        },
+        {
+          "id": "vid.btn.tv.dn",
+          "x": 203,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "TV Button (pressed)",
+          "where": "Video (54,h-29)",
+          "summary": "Pressed TV / stream button."
+        },
+        {
+          "id": "vid.btn.misc.dn",
+          "x": 218,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Misc Menu (pressed)",
+          "where": "Video (69,h-29)",
+          "summary": "Pressed Video Misc menu button."
+        },
+        {
+          "id": "vid.bfill",
+          "x": 127,
+          "y": 81,
+          "w": 25,
+          "h": 38,
+          "title": "Bottom Fill Tile",
+          "where": "Video (125..w-125,h-38)",
+          "summary": "25×38 repeating bottom bar filler."
+        }
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Classic Video window frame introduced in Winamp 2.9. Ignored by earlier Winamp 2.x versions."
+      }
+    },
+    {
+      "file": "mb.bmp",
+      "title": "Minibrowser Window (Legacy 2.x)",
+      "dimensions": "234x119",
+      "window": "Minibrowser (Winamp 2.x)",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/",
+      "compat": {
+        "badge": "Winamp 2.x only",
+        "note": "Legacy Winamp 2.x Minibrowser sheet. Removed in Winamp 5.x (replaced by Media Library) and not rendered as a live window by walkit."
+      },
+      "summary": "Window frame, repeating borders, and Back/Forward/Stop/Reload/Menu navigation buttons for the legacy Winamp 2.x Minibrowser window.",
+      "tips": [
+        "Only displayed by Winamp 2.x (and classic forks that keep the Minibrowser). Winamp 5.x removed the Minibrowser in favor of the Media Library.",
+        "The cyan (#00C6FF) separator lines in the reference sheet sit outside all active sprite zones."
+      ],
+      "zones": [
+        {
+          "id": "title.active.left",
+          "x": 0,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Left",
+          "where": "Minibrowser top-left corner (focused)",
+          "summary": "Top-left 25x20 cap of the active Minibrowser titlebar."
+        },
+        {
+          "id": "title.active.center",
+          "x": 26,
+          "y": 0,
+          "w": 100,
+          "h": 20,
+          "title": "Active Titlebar Banner",
+          "where": "Minibrowser titlebar center (focused)",
+          "summary": "Centered 100x20 'WINAMP BROWSER' banner graphic when focused."
+        },
+        {
+          "id": "title.active.fill",
+          "x": 127,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Tile",
+          "where": "Minibrowser titlebar stretch fill (focused)",
+          "summary": "25x20 tile repeated horizontally to fill resizable titlebar width when focused."
+        },
+        {
+          "id": "title.active.right",
+          "x": 153,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Right",
+          "where": "Minibrowser top-right corner & close button (focused)",
+          "summary": "Top-right 25x20 cap containing the unpressed close button when focused."
+        },
+        {
+          "id": "title.inactive.left",
+          "x": 0,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Left",
+          "where": "Minibrowser top-left corner (unfocused)",
+          "summary": "Top-left 25x20 cap of the unfocused Minibrowser titlebar."
+        },
+        {
+          "id": "title.inactive.center",
+          "x": 26,
+          "y": 21,
+          "w": 100,
+          "h": 20,
+          "title": "Inactive Titlebar Banner",
+          "where": "Minibrowser titlebar center (unfocused)",
+          "summary": "Centered 100x20 'WINAMP BROWSER' banner graphic when unfocused."
+        },
+        {
+          "id": "title.inactive.fill",
+          "x": 127,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Tile",
+          "where": "Minibrowser titlebar stretch fill (unfocused)",
+          "summary": "25x20 tile repeated horizontally across the unfocused titlebar."
+        },
+        {
+          "id": "title.inactive.right",
+          "x": 153,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Right",
+          "where": "Minibrowser top-right corner (unfocused)",
+          "summary": "Top-right 25x20 cap containing the close button when unfocused."
+        },
+        {
+          "id": "bottom.left",
+          "x": 0,
+          "y": 42,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Left Control Bar",
+          "where": "Minibrowser bottom-left chrome",
+          "summary": "125x38 bottom-left panel containing the unpressed Back, Forward, Stop, Reload, and Menu buttons."
+        },
+        {
+          "id": "border.left",
+          "x": 127,
+          "y": 42,
+          "w": 11,
+          "h": 29,
+          "title": "Left Window Border",
+          "where": "Minibrowser left edge",
+          "summary": "11x29 strip tiled vertically along the left edge of the browser viewport."
+        },
+        {
+          "id": "border.right",
+          "x": 139,
+          "y": 42,
+          "w": 8,
+          "h": 29,
+          "title": "Right Window Border",
+          "where": "Minibrowser right edge",
+          "summary": "8x29 strip tiled vertically along the right edge of the browser viewport."
+        },
+        {
+          "id": "close.down",
+          "x": 148,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (Pressed)",
+          "where": "Minibrowser titlebar close button",
+          "summary": "9x9 pressed state of the top-right close button."
+        },
+        {
+          "id": "btn.back.down",
+          "x": 158,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Back Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Back button."
+        },
+        {
+          "id": "btn.forward.down",
+          "x": 173,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Forward Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Forward button."
+        },
+        {
+          "id": "btn.stop.down",
+          "x": 188,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Stop Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Stop button."
+        },
+        {
+          "id": "btn.reload.down",
+          "x": 203,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Reload Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Reload button."
+        },
+        {
+          "id": "btn.menu.down",
+          "x": 218,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Menu Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Menu dropdown button."
+        },
+        {
+          "id": "bottom.right",
+          "x": 0,
+          "y": 81,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Right & Resize Grip",
+          "where": "Minibrowser bottom-right corner",
+          "summary": "125x38 bottom-right status panel with the diagonal resize grip."
+        },
+        {
+          "id": "bottom.fill",
+          "x": 127,
+          "y": 81,
+          "w": 25,
+          "h": 38,
+          "title": "Bottom Bar Tile",
+          "where": "Minibrowser bottom stretch fill",
+          "summary": "25x38 tile repeated horizontally between bottom.left and bottom.right."
+        }
+      ]
+    },
+    {
+      "file": "avs.bmp",
+      "title": "AVS Legacy Chrome",
+      "dimensions": "103x64",
+      "window": "AVS (Legacy Plugin)",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/",
+      "compat": {
+        "badge": "Winamp 2.x AVS",
+        "note": "Legacy AVS plugin overlay bitmap. Winamp 2.9+/5.x and walkit frame the Visualization (AVS) window using gen.bmp instead."
+      },
+      "summary": "Optional legacy bitmap used by older Winamp 2.x AVS plugin builds for custom AVS window controls.",
+      "tips": [
+        "Most Winamp 2.9+ and 5.x Classic skins omit avs.bmp and rely on gen.bmp for the Visualization window frame."
+      ],
+      "zones": []
+    }
+  ],
+  "modern_elements": [
+    {
+      "tag": "container",
+      "title": "Container (Top-Level Window)",
+      "maki_class": "Container",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#container",
+      "summary": "Defines a top-level skin window (such as main, equalizer, or pledit) containing one or more switchable <layout> views.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Unique window ID (e.g. main, equalizer, pledit)."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "desc": "Display title shown in window lists and titlebars."
+        },
+        {
+          "name": "default_visible",
+          "type": "0|1",
+          "desc": "Whether the window opens automatically on skin load."
+        },
+        {
+          "name": "default_x / default_y",
+          "type": "int",
+          "desc": "Initial window position in layout pixels."
+        },
+        {
+          "name": "dynamic",
+          "type": "0|1",
+          "desc": "Allows spawning multiple instances via newDynamicContainer()."
+        },
+        {
+          "name": "component",
+          "type": "guid:{...}",
+          "desc": "Associates this container with a Winamp component GUID."
+        }
+      ],
+      "example": "<container id=\"main\" name=\"Main Window\" default_visible=\"1\">\n  <layout id=\"normal\" background=\"main.bg\">...</layout>\n  <layout id=\"shade\" background=\"shade.bg\">...</layout>\n</container>",
+      "tips": [
+        "Switch between layouts inside a container with <button action=\"SWITCH\" param=\"shade\" />."
+      ]
+    },
+    {
+      "tag": "layout",
+      "title": "Layout (Window Face)",
+      "maki_class": "Layout",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#layout",
+      "summary": "One visual view of a <container> (commonly normal and shade). Controls window bounds, alpha compositing, docking, and resize limits.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Layout identifier (e.g. normal, shade)."
+        },
+        {
+          "name": "background",
+          "type": "bitmap-id",
+          "desc": "Background bitmap ID; defines default layout size if w/h are omitted."
+        },
+        {
+          "name": "w / h",
+          "type": "int",
+          "desc": "Default layout width and height in logical 1× pixels."
+        },
+        {
+          "name": "minimum_w / maximum_w",
+          "type": "int",
+          "desc": "Horizontal resize bounds (same for minimum_h / maximum_h)."
+        },
+        {
+          "name": "desktopalpha",
+          "type": "0|1",
+          "desc": "Enables 8-bit per-pixel PNG alpha transparency."
+        },
+        {
+          "name": "linkwidth",
+          "type": "layout-id",
+          "desc": "Syncs width with another layout (e.g. normal ↔ shade)."
+        },
+        {
+          "name": "snapadjustleft/top/right/bottom",
+          "type": "int",
+          "desc": "Inward margins for 10px edge docking."
+        }
+      ],
+      "example": "<layout id=\"normal\" background=\"main.bg\" desktopalpha=\"1\" minimum_w=\"275\" maximum_w=\"800\" />",
+      "tips": [
+        "Add a <layer move=\"1\" /> over your titlebar so users can drag the window."
+      ]
+    },
+    {
+      "tag": "group",
+      "title": "Group (Widget Container)",
+      "maki_class": "Group",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#groupdef-and-group",
+      "summary": "Instantiates a reusable <groupdef> template (or groups inline child widgets) in its own local coordinate space.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "References a <groupdef id=\"...\"> or names an inline group."
+        },
+        {
+          "name": "x / y / w / h",
+          "type": "int",
+          "desc": "Position and size inside the parent."
+        },
+        {
+          "name": "relatx / relaty / relatw / relath",
+          "type": "0|1|2",
+          "desc": "Relative anchoring (1 = from right/bottom edge, 2 = proportional)."
+        }
+      ],
+      "example": "<group id=\"player.transport\" x=\"16\" y=\"84\" w=\"140\" h=\"24\" />",
+      "tips": [
+        "MAKI scripts attached inside a <groupdef> call getScriptGroup() to access their own group instance."
+      ]
+    },
+    {
+      "tag": "bitmap",
+      "title": "Bitmap Resource",
+      "maki_class": "",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#elements-elements",
+      "summary": "Declares a named image or sprite-sheet crop inside <elements>. walkit automatically pairs name@2x.png at scale > 1 (always keep the 1× fallback for Winamp 5).",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Unique bitmap ID referenced by widgets."
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Relative path to the 1× PNG/BMP inside the .wal."
+        },
+        {
+          "name": "x / y / w / h",
+          "type": "int",
+          "desc": "Optional 1× logical crop rectangle inside a sprite sheet."
+        },
+        {
+          "name": "gammagroup",
+          "type": "string",
+          "desc": "Color-theme group tinted live by <gammaset>."
+        }
+      ],
+      "example": "<bitmap id=\"btn.play\" file=\"images/buttons.png\" x=\"24\" y=\"0\" w=\"24\" h=\"18\" gammagroup=\"Buttons\" />",
+      "tips": [
+        "Keep x, y, w, h in 1× logical pixels even when shipping a @2x PNG; walkit scales the crop automatically."
+      ]
+    },
+    {
+      "tag": "button",
+      "title": "Button",
+      "maki_class": "Button",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/controls-and-actions/",
+      "summary": "Clickable button with idle, hover, down, and active bitmaps. Can bind directly to built-in actions or MAKI onLeftClick().",
+      "attrs": [
+        {
+          "name": "action",
+          "type": "string",
+          "desc": "Built-in action: PLAY, PAUSE, STOP, PREV, NEXT, EJECT, TOGGLE, SWITCH, CLOSE, MINIMIZE, MENU."
+        },
+        {
+          "name": "param",
+          "type": "string",
+          "desc": "Action argument (e.g. target layout ID for SWITCH, container ID for TOGGLE)."
+        },
+        {
+          "name": "image / hoverimage / downimage",
+          "type": "bitmap-id",
+          "desc": "Sprites for idle, pointer-hover, and pressed states."
+        },
+        {
+          "name": "tooltip",
+          "type": "string",
+          "desc": "Hover tooltip text."
+        }
+      ],
+      "example": "<button id=\"play\" action=\"PLAY\" x=\"34\" y=\"84\" image=\"btn.play\" hoverimage=\"btn.play.h\" downimage=\"btn.play.d\" />",
+      "tips": [
+        "Transparent PNG pixels are click-through by default unless rectrgn=\"1\" is set."
+      ]
+    },
+    {
+      "tag": "togglebutton",
+      "title": "Toggle Button",
+      "maki_class": "ToggleButton",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/controls-and-actions/",
+      "summary": "Two-state button that stays lit when active (e.g. Shuffle, Repeat, EQ On, or custom MAKI toggles). Fires onToggle(boolean onoff).",
+      "attrs": [
+        {
+          "name": "image / activeimage",
+          "type": "bitmap-id",
+          "desc": "Off and On state bitmaps."
+        },
+        {
+          "name": "cfgattrib",
+          "type": "{GUID};Key",
+          "desc": "Optional Wasabi config binding for automatic persistence."
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "desc": "Built-in toggle action (e.g. EQ_TOGGLE, PL_TOGGLE, TOGGLE)."
+        }
+      ],
+      "example": "<togglebutton id=\"eq.on\" x=\"14\" y=\"18\" image=\"eq.off\" activeimage=\"eq.on\" action=\"EQ_TOGGLE\" />",
+      "tips": [
+        "For 3+ states (like Repeat Off / All / One), use <nstatesbutton nstates=\"3\" />."
+      ]
+    },
+    {
+      "tag": "slider",
+      "title": "Slider",
+      "maki_class": "Slider",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/controls-and-actions/",
+      "summary": "Horizontal or vertical draggable slider for SEEK, VOLUME, PAN, EQ_PREAMP, EQ_BAND, or custom MAKI values (0..255).",
+      "attrs": [
+        {
+          "name": "action",
+          "type": "string",
+          "desc": "SEEK, VOLUME, PAN, EQ_PREAMP, or EQ_BAND (with param=\"1\"..\"10\")."
+        },
+        {
+          "name": "thumb / hoverthumb / downthumb",
+          "type": "bitmap-id",
+          "desc": "Draggable knob bitmaps."
+        },
+        {
+          "name": "orientation",
+          "type": "horizontal|vertical",
+          "desc": "Slider axis (default horizontal; vertical for EQ bands)."
+        },
+        {
+          "name": "low / high",
+          "type": "int",
+          "desc": "Numeric range (default 0..255)."
+        }
+      ],
+      "example": "<slider id=\"seek\" action=\"SEEK\" x=\"16\" y=\"68\" w=\"-32\" relatw=\"1\" h=\"10\" thumb=\"seek.thumb\" />",
+      "tips": [
+        "Pair with relatw=\"1\" and negative w so the seek track stretches cleanly when the window resizes."
+      ]
+    },
+    {
+      "tag": "text",
+      "title": "Text Readout",
+      "maki_class": "Text",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Renders static labels or live player readouts (songname, time, songinfo, songbitrate, songsamplerate) using TrueType or <bitmapfont>.",
+      "attrs": [
+        {
+          "name": "display",
+          "type": "string",
+          "desc": "Live binding: songname, time, songinfo, songlength, songartist, songtitle, songalbum."
+        },
+        {
+          "name": "default",
+          "type": "string",
+          "desc": "Static fallback text."
+        },
+        {
+          "name": "ticker",
+          "type": "0|1|bounce",
+          "desc": "Scrolls horizontally when wider than w."
+        },
+        {
+          "name": "font / fontsize / bold / color",
+          "type": "mixed",
+          "desc": "Font ID or family, pixel size, weight, and R,G,B color."
+        },
+        {
+          "name": "align / valign",
+          "type": "string",
+          "desc": "left|center|right and top|center|bottom."
+        }
+      ],
+      "example": "<text id=\"songname\" display=\"songname\" ticker=\"1\" x=\"16\" y=\"24\" w=\"-32\" relatw=\"1\" h=\"16\" fontsize=\"14\" color=\"226,232,240\" />",
+      "tips": [
+        "Use setAlternateText() in MAKI to temporarily display volume/seek feedback without losing the live song title."
+      ]
+    },
+    {
+      "tag": "layer",
+      "title": "Layer (Image / Drag / Resize)",
+      "maki_class": "Layer",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Draws a static bitmap, acts as a window drag surface (move=\"1\") or resize grip (resize=\"bottomright\"), or shapes window transparency (sysregion=\"1\").",
+      "attrs": [
+        {
+          "name": "image / inactiveimage",
+          "type": "bitmap-id",
+          "desc": "Bitmap drawn when window is focused / unfocused."
+        },
+        {
+          "name": "move",
+          "type": "0|1",
+          "desc": "Dragging this layer moves the parent window."
+        },
+        {
+          "name": "resize",
+          "type": "edge",
+          "desc": "left, right, top, bottom, topleft, topright, bottomleft, bottomright."
+        },
+        {
+          "name": "ghost",
+          "type": "0|1",
+          "desc": "Lets pointer clicks pass through to widgets underneath."
+        },
+        {
+          "name": "tile",
+          "type": "0|1",
+          "desc": "Tiles the bitmap instead of stretching."
+        }
+      ],
+      "example": "<layer id=\"drag\" x=\"0\" y=\"0\" w=\"0\" relatw=\"1\" h=\"20\" move=\"1\" />",
+      "tips": [
+        "Set ghost=\"1\" on decorative overlays so they don't block clicks on buttons underneath."
+      ]
+    },
+    {
+      "tag": "animatedlayer",
+      "title": "Animated Layer",
+      "maki_class": "AnimatedLayer",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#layer-and-animatedlayer",
+      "summary": "Plays a vertical or horizontal frame-strip bitmap animation, controllable via XML or MAKI (play, pause, stop, gotoFrame, setSpeed).",
+      "attrs": [
+        {
+          "name": "image",
+          "type": "bitmap-id",
+          "desc": "Frame-strip bitmap."
+        },
+        {
+          "name": "framewidth / frameheight",
+          "type": "int",
+          "desc": "Size of one animation frame."
+        },
+        {
+          "name": "speed",
+          "type": "int",
+          "desc": "Milliseconds per frame."
+        },
+        {
+          "name": "autoreplay",
+          "type": "0|1",
+          "desc": "Loops automatically when reaching the end frame."
+        }
+      ],
+      "example": "<animatedlayer id=\"pulse\" image=\"pulse.strip\" frameheight=\"16\" speed=\"80\" autoreplay=\"1\" />",
+      "tips": [
+        "Specify either frameheight (for vertical strips) or framewidth (for horizontal strips)."
+      ]
+    },
+    {
+      "tag": "vis",
+      "title": "Spectrum / Oscilloscope Visualizer",
+      "maki_class": "Vis",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#vis-and-eqvis",
+      "summary": "Live spectrum analyzer and oscilloscope widget. Click to cycle modes (0=off, 1=spectrum, 2=oscilloscope).",
+      "attrs": [
+        {
+          "name": "mode",
+          "type": "0|1|2",
+          "desc": "Initial mode: 0 off, 1 spectrum, 2 oscilloscope."
+        },
+        {
+          "name": "colorband1..colorband16",
+          "type": "R,G,B",
+          "desc": "16 spectrum bar gradient colors (bottom to top)."
+        },
+        {
+          "name": "colorbandpeak",
+          "type": "R,G,B",
+          "desc": "Peak cap color."
+        },
+        {
+          "name": "colorosc1..colorosc5",
+          "type": "R,G,B",
+          "desc": "5 oscilloscope waveform colors."
+        },
+        {
+          "name": "peaks / falloff / peakfalloff",
+          "type": "int",
+          "desc": "Peak dot toggle and bar decay speeds."
+        }
+      ],
+      "example": "<vis id=\"vis\" x=\"204\" y=\"44\" w=\"82\" h=\"20\" colorband1=\"13,148,136\" colorband16=\"94,234,212\" colorbandpeak=\"255,255,255\" />",
+      "tips": [
+        "Assign gammagroup so color themes tint your visualizer automatically."
+      ]
+    },
+    {
+      "tag": "eqvis",
+      "title": "Equalizer Curve Visualizer",
+      "maki_class": "EqVis",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/multi-window-and-eq/",
+      "summary": "Draws a live 10-band equalizer frequency response spline and preamp reference line.",
+      "attrs": [
+        {
+          "name": "colorpreamp",
+          "type": "R,G,B",
+          "desc": "Preamp reference line color."
+        },
+        {
+          "name": "colorbandtop / mid / bottom",
+          "type": "R,G,B",
+          "desc": "Curve gradient colors for boost, flat, and cut."
+        }
+      ],
+      "example": "<eqvis id=\"eq.spline\" x=\"14\" y=\"28\" w=\"113\" h=\"24\" colorbandtop=\"94,234,212\" colorbandmid=\"45,212,191\" colorbandbottom=\"13,148,136\" />",
+      "tips": [
+        "Place alongside 10 vertical <slider action=\"EQ_BAND\" param=\"1\"..\"10\" /> controls."
+      ]
+    },
+    {
+      "tag": "grid",
+      "title": "9-Slice Grid Panel",
+      "maki_class": "GuiObject",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/tools/sprite-slicer/",
+      "summary": "Draws a resizable 9-slice panel whose 4 corners stay crisp while edges and middle stretch or tile cleanly.",
+      "attrs": [
+        {
+          "name": "topleft / top / topright",
+          "type": "bitmap-id",
+          "desc": "Top row bitmaps."
+        },
+        {
+          "name": "left / middle / right",
+          "type": "bitmap-id",
+          "desc": "Middle row bitmaps."
+        },
+        {
+          "name": "bottomleft / bottom / bottomright",
+          "type": "bitmap-id",
+          "desc": "Bottom row bitmaps."
+        }
+      ],
+      "example": "<grid x=\"0\" y=\"0\" w=\"0\" h=\"0\" relatw=\"1\" relath=\"1\" topleft=\"p.tl\" top=\"p.t\" topright=\"p.tr\" left=\"p.l\" middle=\"p.m\" right=\"p.r\" bottomleft=\"p.bl\" bottom=\"p.b\" bottomright=\"p.br\" />",
+      "tips": [
+        "Use the 9-Slice guide in walkit-studio's Paint mode or the Sprite Slicer tool to generate all 9 <bitmap> crops."
+      ]
+    },
+    {
+      "tag": "albumart",
+      "title": "Album Art Layer",
+      "maki_class": "AlbumArtLayer",
+      "category": "Displays",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#rect-gradient-status-albumart-frame-componentbucket-groupxfade",
+      "summary": "Displays embedded or folder cover art for the currently playing track, falling back to notfoundimage when unavailable.",
+      "attrs": [
+        {
+          "name": "notfoundimage",
+          "type": "bitmap-id",
+          "desc": "Fallback bitmap shown when no cover art exists."
+        }
+      ],
+      "example": "<albumart id=\"cover\" x=\"12\" y=\"24\" w=\"64\" h=\"64\" notfoundimage=\"cover.default\" />",
+      "tips": [
+        "Listen to onAlbumArtLoaded(boolean ok) in MAKI to hide or animate the art slot."
+      ],
+      "compat": {
+        "badge": "Winamp 5.5+",
+        "note": "Introduced in Winamp 5.5 (Wasabi 1.3). Ignored by Winamp 3 and early Winamp 5.0-5.3 builds."
+      }
+    },
+    {
+      "tag": "windowholder",
+      "title": "Component Window Holder",
+      "maki_class": "WindowHolder",
+      "category": "Components",
+      "doc_url": "/walkit/skinning/modern/xml-reference/#built-in-winamp-components",
+      "summary": "Embeds a built-in Winamp component (Playlist Editor, Media Library, AVS, Video, or @all@ for dynamic containers) inside your layout.",
+      "attrs": [
+        {
+          "name": "hold",
+          "type": "guid:{...}|@all@",
+          "desc": "Component GUID to embed."
+        },
+        {
+          "name": "autoopen / autoclose",
+          "type": "0|1",
+          "desc": "Opens/closes the parent container with the component."
+        }
+      ],
+      "example": "<windowholder id=\"pl.holder\" hold=\"guid:{45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D}\" x=\"8\" y=\"22\" w=\"-16\" h=\"-30\" relatw=\"1\" relath=\"1\" />",
+      "tips": [
+        "Standard GUIDs: Playlist {45F3F7C1-...}, AVS {0000000A-...}, Video {F0816D7B-...}, Media Library {6B0EDF80-...}."
+      ]
+    },
+    {
+      "tag": "script",
+      "title": "MAKI Script Attachment",
+      "maki_class": "System",
+      "category": "Scripting",
+      "doc_url": "/walkit/skinning/modern/maki-scripting/",
+      "summary": "Attaches a compiled .maki bytecode script to the enclosing <group> or <layout>.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Script identifier."
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Relative path to compiled .maki file (e.g. scripts/drawer.maki)."
+        },
+        {
+          "name": "param",
+          "type": "string",
+          "desc": "Optional parameter string readable via System.getParam()."
+        }
+      ],
+      "example": "<script id=\"drawer.script\" file=\"scripts/drawer.maki\" param=\"panel.eq;120\" />",
+      "tips": [
+        "In walkit-studio, edit scripts/*.m; Build automatically compiles .m to standard .maki bytecode."
+      ]
+    },
+    {
+      "tag": "WinampAbstractionLayer",
+      "title": "Modern Skin Root Document",
+      "maki_class": "Root",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/anatomy/",
+      "summary": "Top-level root element of skin.xml in every Winamp Modern (.wal) skin. Declares the WAL version and contains <skininfo>, <include>, <elements>, <groupdef>, <gammaset>, and <container> tags.",
+      "attrs": [
+        {
+          "name": "version",
+          "type": "string",
+          "desc": "WAL specification version (typically \"1.35\")."
+        }
+      ],
+      "example": "<WinampAbstractionLayer version=\"1.35\">\n  <skininfo>...</skininfo>\n  <include file=\"xml/elements.xml\" />\n</WinampAbstractionLayer>",
+      "tips": [
+        "Use <WasabiXML> as the root tag for included sub-files (xml/*.xml)."
+      ]
+    },
+    {
+      "tag": "WasabiXML",
+      "title": "Included XML Fragment Root",
+      "maki_class": "Root",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/anatomy/",
+      "summary": "Root wrapper element for XML files pulled in via <include file=\"...\"/>. Keeps each sub-file valid XML.",
+      "attrs": [],
+      "example": "<WasabiXML>\n  <elements>\n    <bitmap id=\"bg\" file=\"images/bg.png\" />\n  </elements>\n</WasabiXML>",
+      "tips": [
+        "Include paths inside <WasabiXML> resolve relative to the file that contains the <include>."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Winamp 5.x root tag alias for <WinampAbstractionLayer> (not recognized by Winamp 3)."
+      }
+    },
+    {
+      "tag": "skininfo",
+      "title": "Skin Metadata Block",
+      "maki_class": "Metadata",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/anatomy/",
+      "summary": "Holds human-readable metadata displayed in the Winamp Skin Browser: <version>, <name>, <comment>, <author>, <email>, <homepage>, and <screenshot>.",
+      "attrs": [],
+      "example": "<skininfo>\n  <version>1.0</version>\n  <name>My Modern Skin</name>\n  <author>Your Name</author>\n  <comment>HiDPI modern skin</comment>\n</skininfo>",
+      "tips": [
+        "Child tags are plain text elements inside <skininfo>."
+      ]
+    },
+    {
+      "tag": "include",
+      "title": "XML File Include",
+      "maki_class": "Directive",
+      "category": "Structure",
+      "doc_url": "/walkit/skinning/modern/anatomy/",
+      "summary": "Inlines another XML file into the current document during skin loading. Lets you split elements, color themes, player, EQ, and playlist into clean modules.",
+      "attrs": [
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Relative path to the XML file to include (e.g. xml/player.xml)."
+        }
+      ],
+      "example": "<include file=\"xml/elements.xml\" />",
+      "tips": [
+        "Paths are relative to the current XML file's directory."
+      ]
+    },
+    {
+      "tag": "elements",
+      "title": "Resource Definitions Block",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Groups <bitmap>, <color>, <truetypefont>, <bitmapfont>, <cursor>, and <elementalias> resource definitions.",
+      "attrs": [],
+      "example": "<elements>\n  <bitmap id=\"panel\" file=\"images/panel.png\" gammagroup=\"Frame\" />\n  <color id=\"accent\" value=\"45,212,191\" gammagroup=\"Accent\" />\n</elements>",
+      "tips": [
+        "Later definitions with the same id override earlier ones (including Winamp's built-in wasabi base)."
+      ]
+    },
+    {
+      "tag": "color",
+      "title": "Named RGB Color Resource",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Defines a reusable named RGB color referenced by <rect>, <text>, <vis>, or MAKI. Can be tinted dynamically by a <gammagroup>.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Unique color identifier (referenced as color=\"id\")."
+        },
+        {
+          "name": "value",
+          "type": "r,g,b",
+          "desc": "Comma-separated 0..255 RGB channels (e.g. \"45,212,191\")."
+        },
+        {
+          "name": "gammagroup",
+          "type": "string",
+          "desc": "Optional Color Theme gamma group to tint this color."
+        }
+      ],
+      "example": "<color id=\"accent\" value=\"45,212,191\" gammagroup=\"Display\" />",
+      "tips": [
+        "In walkit-studio's Code editor, click the colored square in the gutter to pick a new color visually."
+      ]
+    },
+    {
+      "tag": "truetypefont",
+      "title": "TrueType Font Resource",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Registers a bundled .ttf/.otf font file under a logical font id so <text font=\"...\"> renders consistently on every OS.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Font identifier used in <text font=\"...\"/>."
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Relative path to the .ttf or .otf file inside the .wal archive."
+        }
+      ],
+      "example": "<truetypefont id=\"skin.mono\" file=\"fonts/JetBrainsMono.ttf\" />",
+      "tips": [
+        "Always bundle custom fonts inside fonts/ so users don't fall back to system fonts."
+      ]
+    },
+    {
+      "tag": "bitmapfont",
+      "title": "Pixel Bitmap Font Resource",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Registers a fixed-grid pixel sprite font (like Classic text.bmp or numbers.bmp) for ultra-crisp retro readouts in <text>.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Font identifier used in <text font=\"...\"/>."
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Relative path to the sprite sheet image."
+        },
+        {
+          "name": "charwidth",
+          "type": "int",
+          "desc": "Width of each glyph cell in pixels."
+        },
+        {
+          "name": "charheight",
+          "type": "int",
+          "desc": "Height of each glyph cell in pixels."
+        },
+        {
+          "name": "hspacing",
+          "type": "int",
+          "desc": "Extra horizontal spacing between glyphs (can be negative)."
+        },
+        {
+          "name": "vspacing",
+          "type": "int",
+          "desc": "Extra vertical spacing between rows."
+        },
+        {
+          "name": "gammagroup",
+          "type": "string",
+          "desc": "Optional gamma group for color theming."
+        }
+      ],
+      "example": "<bitmapfont id=\"lcd.digits\" file=\"images/digits.png\" charwidth=\"9\" charheight=\"13\" hspacing=\"1\" />",
+      "tips": [
+        "Row 0: A-Z \" @, Row 1: 0-9 … : ( ) - ' ! _ + \\ / [ ] ^ & % . = $ #, Row 2: Â Ö Ä ? *."
+      ]
+    },
+    {
+      "tag": "cursor",
+      "title": "Custom Cursor Resource",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/",
+      "summary": "Registers a .cur or animated .ani cursor file (or bitmap cursor with hotspot) that can be referenced via cursor=\"id\" on widgets.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Cursor identifier."
+        },
+        {
+          "name": "file",
+          "type": "path",
+          "desc": "Path to a .cur or .ani file inside the archive."
+        },
+        {
+          "name": "bitmap",
+          "type": "bitmap-id",
+          "desc": "Alternative bitmap ID instead of a .cur/.ani file."
+        },
+        {
+          "name": "hotspot_x",
+          "type": "int",
+          "desc": "Hotspot X coordinate when using bitmap."
+        },
+        {
+          "name": "hotspot_y",
+          "type": "int",
+          "desc": "Hotspot Y coordinate when using bitmap."
+        }
+      ],
+      "example": "<cursor id=\"cursor.hand\" file=\"cursors/pointer.ani\" />",
+      "tips": [
+        "Upload any .cur or .ani in Paint -> Cursors to preview its live animation and hotspot."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Custom Modern cursor definition; animated .ani cursors depend on host platform support."
+      }
+    },
+    {
+      "tag": "elementalias",
+      "title": "Resource Alias",
+      "maki_class": "Resource",
+      "category": "Resources",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Maps one element ID to another existing bitmap, color, or font ID without duplicating its definition.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "New alias ID."
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "desc": "Existing resource ID to point to."
+        }
+      ],
+      "example": "<elementalias id=\"wasabi.window.bg\" target=\"skin.panel.bg\" />",
+      "tips": [
+        "Handy for overriding Wasabi base widget skins with your own bitmaps."
+      ]
+    },
+    {
+      "tag": "gammaset",
+      "title": "Color Theme Preset",
+      "maki_class": "Theme",
+      "category": "Themes",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Defines a named Color Theme selectable in Winamp's Color Themes menu. Contains one or more <gammagroup> color transforms.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Display name of the Color Theme."
+        }
+      ],
+      "example": "<gammaset id=\"Cyber Amber\">\n  <gammagroup id=\"Frame\" value=\"900,120,-900\" />\n  <gammagroup id=\"Display\" value=\"1800,700,-1200\" />\n</gammaset>",
+      "tips": [
+        "Click Edit Themes in the walkit-studio toolbar to live-tweak <gammaset> values with sliders."
+      ]
+    },
+    {
+      "tag": "gammagroup",
+      "title": "Color Theme Channel Shift",
+      "maki_class": "Theme",
+      "category": "Themes",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Applies an RGB gamma/offset curve (-4096..4096 per channel) to every <bitmap> and <color> tagged with matching gammagroup=\"id\".",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Gamma group name matching gammagroup=\"...\" on bitmaps/colors."
+        },
+        {
+          "name": "value",
+          "type": "r,g,b",
+          "desc": "Channel shifts from -4096 to 4096 (0,0,0 = unchanged)."
+        },
+        {
+          "name": "gray",
+          "type": "0|1|2",
+          "desc": "1 = desaturate to grayscale before tinting; 2 = luminance-preserving."
+        },
+        {
+          "name": "boost",
+          "type": "0|1",
+          "desc": "1 = boost contrast/saturation."
+        }
+      ],
+      "example": "<gammagroup id=\"Buttons\" value=\"-200,850,600\" gray=\"1\" boost=\"0\" />",
+      "tips": [
+        "Neutral grayscale source PNGs respond cleanly to any Color Theme tint."
+      ]
+    },
+    {
+      "tag": "rect",
+      "title": "Solid or Outlined Rectangle",
+      "maki_class": "GuiObject",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Draws a crisp solid-filled or 1px-outlined rectangle without needing a PNG bitmap. Great for backgrounds, dividers, frames, and LCD wells.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Optional object ID."
+        },
+        {
+          "name": "color",
+          "type": "color-id|r,g,b",
+          "desc": "Fill or stroke color (named <color> id or R,G,B)."
+        },
+        {
+          "name": "filled",
+          "type": "0|1",
+          "desc": "1 = filled solid rectangle; 0 = 1px outline border only."
+        },
+        {
+          "name": "edges",
+          "type": "string",
+          "desc": "Optional edge mask when filled=\"0\"."
+        },
+        {
+          "name": "thickness",
+          "type": "int",
+          "desc": "Border thickness in pixels when filled=\"0\"."
+        }
+      ],
+      "example": "<rect id=\"well\" x=\"10\" y=\"24\" w=\"-20\" h=\"44\" relatw=\"1\" filled=\"1\" color=\"lcd.bg\" />",
+      "tips": [
+        "Zero bitmap overhead and scales cleanly at any DPI."
+      ]
+    },
+    {
+      "tag": "gradient",
+      "title": "Multi-Stop Color Gradient",
+      "maki_class": "GuiObject",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Renders a smooth linear gradient between arbitrary RGB color stops along a configurable start/end vector.",
+      "attrs": [
+        {
+          "name": "gradient_x1",
+          "type": "float",
+          "desc": "Start X (0.0..1.0 across widget width)."
+        },
+        {
+          "name": "gradient_y1",
+          "type": "float",
+          "desc": "Start Y (0.0..1.0 across widget height)."
+        },
+        {
+          "name": "gradient_x2",
+          "type": "float",
+          "desc": "End X (0.0..1.0)."
+        },
+        {
+          "name": "gradient_y2",
+          "type": "float",
+          "desc": "End Y (0.0..1.0)."
+        },
+        {
+          "name": "points",
+          "type": "string",
+          "desc": "Semicolon-separated stops: \"0.0=18,22,28,255;1.0=45,212,191,255\"."
+        },
+        {
+          "name": "gammagroup",
+          "type": "string",
+          "desc": "Optional Color Theme gamma group."
+        }
+      ],
+      "example": "<gradient id=\"hdr.grad\" x=\"0\" y=\"0\" w=\"0\" h=\"24\" relatw=\"1\" gradient_x1=\"0\" gradient_y1=\"0\" gradient_x2=\"0\" gradient_y2=\"1\" points=\"0=30,36,48,255;1=16,19,26,255\" />",
+      "tips": [
+        "Each stop supports R,G,B or R,G,B,A."
+      ]
+    },
+    {
+      "tag": "status",
+      "title": "Playback Status Indicator",
+      "maki_class": "Status",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Automatically displays one of three bitmaps (play, pause, stop) reflecting the player's live playback state.",
+      "attrs": [
+        {
+          "name": "playBitmap",
+          "type": "bitmap-id",
+          "desc": "Bitmap shown while playing."
+        },
+        {
+          "name": "pauseBitmap",
+          "type": "bitmap-id",
+          "desc": "Bitmap shown while paused."
+        },
+        {
+          "name": "stopBitmap",
+          "type": "bitmap-id",
+          "desc": "Bitmap shown while stopped."
+        }
+      ],
+      "example": "<status id=\"play.led\" x=\"12\" y=\"28\" playBitmap=\"led.play\" pauseBitmap=\"led.pause\" stopBitmap=\"led.stop\" />",
+      "tips": [
+        "No MAKI script needed: updates automatically whenever playback changes."
+      ]
+    },
+    {
+      "tag": "images",
+      "title": "Multi-Image State Switcher",
+      "maki_class": "GuiObject",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Displays one bitmap selected from a list of state images (e.g. stereo/mono or custom integer states via source/images params).",
+      "attrs": [
+        {
+          "name": "images",
+          "type": "string",
+          "desc": "Semicolon-separated list of bitmap IDs."
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "desc": "Data source (e.g. \"channels\", \"status\")."
+        }
+      ],
+      "example": "<images id=\"chan.ind\" x=\"200\" y=\"28\" images=\"mono.bmp;stereo.bmp\" source=\"channels\" />",
+      "tips": [
+        "Useful for channel indicators or multi-frame status badges."
+      ]
+    },
+    {
+      "tag": "progressgrid",
+      "title": "9-Slice Progress Bar",
+      "maki_class": "GuiObject",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "A 9-slice <grid> that clips and reveals itself proportionally to playback progress or a scripted progress value.",
+      "attrs": [
+        {
+          "name": "orientation",
+          "type": "left|right|top|bottom",
+          "desc": "Direction the progress bar fills."
+        },
+        {
+          "name": "left",
+          "type": "bitmap-id",
+          "desc": "Left cap bitmap."
+        },
+        {
+          "name": "middle",
+          "type": "bitmap-id",
+          "desc": "Tiled/stretched middle fill bitmap."
+        },
+        {
+          "name": "right",
+          "type": "bitmap-id",
+          "desc": "Right cap bitmap."
+        }
+      ],
+      "example": "<progressgrid id=\"seek.fill\" x=\"12\" y=\"68\" w=\"200\" h=\"8\" orientation=\"right\" left=\"bar.l\" middle=\"bar.m\" right=\"bar.r\" />",
+      "tips": [
+        "Layer underneath a transparent <slider action=\"SEEK\"/> for a glowing progress fill."
+      ]
+    },
+    {
+      "tag": "nstatesbutton",
+      "title": "Multi-State Cycle Button",
+      "maki_class": "NStatesButton",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Button that cycles through N discrete states on each click (for example Repeat Off / Repeat Playlist / Repeat Track).",
+      "attrs": [
+        {
+          "name": "nstates",
+          "type": "int",
+          "desc": "Number of states (e.g. 3)."
+        },
+        {
+          "name": "image",
+          "type": "bitmap-id",
+          "desc": "Base bitmap ID (or prefix when auto-resolving states)."
+        },
+        {
+          "name": "cfgattrib",
+          "type": "guid;name",
+          "desc": "Optional Wasabi config attribute bound to this state."
+        },
+        {
+          "name": "cfgvals",
+          "type": "string",
+          "desc": "Semicolon-separated config values for each state (e.g. \"0;1;-1\")."
+        }
+      ],
+      "example": "<nstatesbutton id=\"btn.repeat\" x=\"180\" y=\"88\" nstates=\"3\" image=\"repeat.0\" cfgvals=\"0;1;-1\" />",
+      "tips": [
+        "Listen to onToggle(int onoff) or read getCurCfgVal() in MAKI."
+      ]
+    },
+    {
+      "tag": "songticker",
+      "title": "Scrolling Song Ticker",
+      "maki_class": "Text",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Specialized <text> widget preconfigured to show the current song name and smoothly marquee-scroll when text overflows its width.",
+      "attrs": [
+        {
+          "name": "font",
+          "type": "font-id",
+          "desc": "Font ID or system font name."
+        },
+        {
+          "name": "fontsize",
+          "type": "int",
+          "desc": "Font height in pixels."
+        },
+        {
+          "name": "color",
+          "type": "color-id|r,g,b",
+          "desc": "Text color."
+        },
+        {
+          "name": "ticker",
+          "type": "0|1|bounce|scroll",
+          "desc": "Scrolling mode (default scroll)."
+        }
+      ],
+      "example": "<songticker id=\"ticker\" x=\"16\" y=\"26\" w=\"190\" h=\"16\" font=\"Arial\" fontsize=\"12\" color=\"ink\" />",
+      "tips": [
+        "Inherits all Text MAKI methods like setAlternateText() for temporary hover readouts."
+      ]
+    },
+    {
+      "tag": "menu",
+      "title": "Menu Bar Button",
+      "maki_class": "Menu",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Interactive menu trigger button (File, Play, Options, View, Help) that opens Winamp's built-in menus.",
+      "attrs": [
+        {
+          "name": "menu",
+          "type": "string",
+          "desc": "Menu identifier (e.g. \"WA5:File\", \"WA5:Play\", \"WA5:Options\", \"WA5:View\", \"WA5:Help\")."
+        },
+        {
+          "name": "normal",
+          "type": "bitmap-id",
+          "desc": "Normal button bitmap."
+        },
+        {
+          "name": "hover",
+          "type": "bitmap-id",
+          "desc": "Hovered bitmap."
+        },
+        {
+          "name": "down",
+          "type": "bitmap-id",
+          "desc": "Pressed/open bitmap."
+        }
+      ],
+      "example": "<menu id=\"menu.file\" x=\"8\" y=\"4\" menu=\"WA5:File\" normal=\"m.file.n\" hover=\"m.file.h\" down=\"m.file.d\" />",
+      "tips": [
+        "Used in Winamp Modern and Bento top menu bars."
+      ]
+    },
+    {
+      "tag": "frame",
+      "title": "Resizable Split Frame",
+      "maki_class": "GuiObject",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Splits a region into two resizable child panes (left/right or top/bottom) separated by a draggable divider bar.",
+      "attrs": [
+        {
+          "name": "orientation",
+          "type": "v|h",
+          "desc": "v = side-by-side left/right panes; h = stacked top/bottom panes."
+        },
+        {
+          "name": "left",
+          "type": "group-id",
+          "desc": "Group ID for the left/top pane."
+        },
+        {
+          "name": "right",
+          "type": "group-id",
+          "desc": "Group ID for the right/bottom pane."
+        },
+        {
+          "name": "from",
+          "type": "l|r|t|b",
+          "desc": "Which edge the initial split width is measured from."
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "desc": "Initial pane size in pixels."
+        },
+        {
+          "name": "minwidth",
+          "type": "int",
+          "desc": "Minimum pane size."
+        },
+        {
+          "name": "maxwidth",
+          "type": "int",
+          "desc": "Maximum pane size."
+        },
+        {
+          "name": "vbitmap",
+          "type": "bitmap-id",
+          "desc": "Divider bar bitmap."
+        }
+      ],
+      "example": "<frame id=\"main.split\" x=\"0\" y=\"24\" w=\"0\" h=\"-24\" relatw=\"1\" relath=\"1\" orientation=\"v\" left=\"pane.nav\" right=\"pane.content\" width=\"180\" />",
+      "tips": [
+        "Bento uses <wasabi:frame> / <frame> for its resizable Media Library & Playlist panes."
+      ]
+    },
+    {
+      "tag": "componentbucket",
+      "title": "Component Launcher Strip (Thinger)",
+      "maki_class": "ComponentBucket",
+      "category": "Components",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Scrollable strip of component toggle buttons (Playlist, Equalizer, Video, AVS, Media Library) used in Winamp 3 / Modern Thinger drawers.",
+      "attrs": [
+        {
+          "name": "vertical",
+          "type": "0|1",
+          "desc": "0 = horizontal icon strip; 1 = vertical."
+        },
+        {
+          "name": "leftmargin",
+          "type": "int",
+          "desc": "Inner left margin in pixels."
+        },
+        {
+          "name": "rightmargin",
+          "type": "int",
+          "desc": "Inner right margin in pixels."
+        },
+        {
+          "name": "spacing",
+          "type": "int",
+          "desc": "Gap between launcher icons."
+        }
+      ],
+      "example": "<componentbucket id=\"thinger\" x=\"12\" y=\"6\" w=\"140\" h=\"24\" spacing=\"4\" />",
+      "tips": [
+        "Pair with buttons using action=\"CB_PREV\" and action=\"CB_NEXT\" to scroll."
+      ],
+      "compat": {
+        "badge": "Winamp 3 / 5.x",
+        "note": "Legacy Wasabi component shelf used in Winamp 3 and early 5.x skins."
+      }
+    },
+    {
+      "tag": "groupxfade",
+      "title": "Cross-Fading Group Switcher",
+      "maki_class": "GroupXFade",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Holds multiple child groups and cross-fades smoothly between them when switched from MAKI.",
+      "attrs": [
+        {
+          "name": "speed",
+          "type": "float",
+          "desc": "Cross-fade duration in seconds."
+        }
+      ],
+      "example": "<groupxfade id=\"panel.xfade\" x=\"10\" y=\"40\" w=\"240\" h=\"90\" speed=\"0.25\">\n  <group id=\"tab.vis\" />\n  <group id=\"tab.eq\" />\n</groupxfade>",
+      "tips": [
+        "Call showGroup(id) in MAKI to fade between child views."
+      ]
+    },
+    {
+      "tag": "component",
+      "title": "Embedded Winamp Component",
+      "maki_class": "WindowHolder",
+      "category": "Components",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Embeds a built-in Winamp component window directly into a layout via its GUID (alias/predecessor of <windowholder>).",
+      "attrs": [
+        {
+          "name": "param",
+          "type": "guid:{...}",
+          "desc": "Component GUID to embed (e.g. Playlist {45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D})."
+        },
+        {
+          "name": "autoopen",
+          "type": "0|1",
+          "desc": "Open the container when the component activates."
+        }
+      ],
+      "example": "<component id=\"pl.comp\" param=\"guid:{45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D}\" x=\"8\" y=\"22\" w=\"-16\" h=\"-30\" relatw=\"1\" relath=\"1\" />",
+      "tips": [
+        "Prefer <windowholder hold=\"guid:{...}\"/> for new skins."
+      ]
+    },
+    {
+      "tag": "colorthemes:list",
+      "title": "Built-In Color Themes List",
+      "maki_class": "GuiList",
+      "category": "Themes",
+      "doc_url": "/walkit/skinning/modern/themes-and-fonts/",
+      "summary": "Renders an interactive scrollable list of all <gammaset> color themes defined by the skin, allowing one-click theme switching.",
+      "attrs": [
+        {
+          "name": "nocolheader",
+          "type": "0|1",
+          "desc": "1 = hide column header bar."
+        },
+        {
+          "name": "nohscroll",
+          "type": "0|1",
+          "desc": "1 = hide horizontal scrollbar."
+        }
+      ],
+      "example": "<colorthemes:list id=\"themes.list\" x=\"8\" y=\"24\" w=\"180\" h=\"140\" nocolheader=\"1\" />",
+      "tips": [
+        "Automatically populates from every <gammaset> in your skin."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Built-in Color Themes list widget backed by <gammaset> themes (Winamp 5.x+)."
+      }
+    },
+    {
+      "tag": "layoutstatus",
+      "title": "Status Bar Readout",
+      "maki_class": "LayoutStatus",
+      "category": "Visuals",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Displays temporary status messages triggered by buttons, sliders, and MAKI callme() / setStatus() calls.",
+      "attrs": [
+        {
+          "name": "includeonly",
+          "type": "string",
+          "desc": "Semicolon-separated widget IDs allowed to write status here."
+        },
+        {
+          "name": "exclude",
+          "type": "string",
+          "desc": "Widget IDs excluded from writing status here."
+        },
+        {
+          "name": "bg",
+          "type": "0|1",
+          "desc": "Draw background fill behind the status text."
+        }
+      ],
+      "example": "<layoutstatus id=\"status.bar\" x=\"10\" y=\"-20\" w=\"-20\" h=\"16\" relaty=\"1\" relatw=\"1\" />",
+      "tips": [
+        "Commonly placed in standard frame footers."
+      ]
+    },
+    {
+      "tag": "sendparams",
+      "title": "Bulk Parameter Injector",
+      "maki_class": "Directive",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Applies one or more XML attributes to one or more sibling widgets already instantiated in the current group (great for overriding reused <groupdef> internals).",
+      "attrs": [
+        {
+          "name": "target",
+          "type": "string",
+          "desc": "Semicolon-separated list of target widget IDs."
+        }
+      ],
+      "example": "<sendparams target=\"btn.play;btn.pause\" gammagroup=\"Accent\" alpha=\"230\" />",
+      "tips": [
+        "Only reaches objects defined BEFORE <sendparams> in the same group."
+      ]
+    },
+    {
+      "tag": "hideobject",
+      "title": "Hide Instantiated Widget",
+      "maki_class": "Directive",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Hides one or more previously declared widgets by ID inside a group, useful when customizing an inherited <groupdef>.",
+      "attrs": [
+        {
+          "name": "target",
+          "type": "string",
+          "desc": "Semicolon-separated widget IDs to hide."
+        }
+      ],
+      "example": "<hideobject target=\"legacy.badge\" />",
+      "tips": [
+        "Must appear after the target object inside the enclosing group."
+      ]
+    },
+    {
+      "tag": "showobject",
+      "title": "Show Instantiated Widget",
+      "maki_class": "Directive",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Shows one or more previously hidden widgets by ID inside a group.",
+      "attrs": [
+        {
+          "name": "target",
+          "type": "string",
+          "desc": "Semicolon-separated widget IDs to show."
+        }
+      ],
+      "example": "<showobject target=\"custom.badge\" />",
+      "tips": [
+        "Pair with <hideobject> when customizing inherited <groupdef> templates."
+      ]
+    },
+    {
+      "tag": "cfggroup",
+      "title": "Config-Bound Group",
+      "maki_class": "CfgGroup",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "A <group> bound to a Wasabi configuration attribute (cfgattrib) so child controls read/write persistent Winamp settings automatically.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Group or groupdef ID."
+        },
+        {
+          "name": "cfgattrib",
+          "type": "guid;name",
+          "desc": "Wasabi config attribute GUID and key."
+        }
+      ],
+      "example": "<cfggroup id=\"cfg.repeat\" cfgattrib=\"{45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D};Repeat\" />",
+      "tips": [
+        "Exposes cfgGetInt(), cfgSetInt(), and onCfgChanged() in MAKI."
+      ]
+    },
+    {
+      "tag": "scripts",
+      "title": "Scripts Container Block",
+      "maki_class": "Scripting",
+      "category": "Scripting",
+      "doc_url": "/walkit/skinning/modern/maki-scripting/",
+      "summary": "Optional grouping wrapper around multiple <script> elements inside a <layout> or <groupdef>.",
+      "attrs": [],
+      "example": "<scripts>\n  <script id=\"main.script\" file=\"scripts/main.maki\" />\n</scripts>",
+      "tips": [
+        "You can also place <script> directly inside <group> or <layout> without wrapping it."
+      ]
+    },
+    {
+      "tag": "accelerators",
+      "title": "Keyboard Shortcuts Block",
+      "maki_class": "Input",
+      "category": "Input",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Maps keyboard shortcuts (<accelerator bind=\"...\" action=\"...\"/>) for a section or window.",
+      "attrs": [
+        {
+          "name": "section",
+          "type": "string",
+          "desc": "Scope section (e.g. \"general\", \"main\")."
+        }
+      ],
+      "example": "<accelerators section=\"general\">\n  <accelerator bind=\"x\" action=\"PLAY\" />\n  <accelerator bind=\"c\" action=\"PAUSE\" />\n</accelerators>",
+      "tips": [
+        "Classic Winamp transport keys: Z (Prev), X (Play), C (Pause), V (Stop), B (Next)."
+      ]
+    },
+    {
+      "tag": "snappoint",
+      "title": "Window Docking Snap Point",
+      "maki_class": "Layout",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/layout-and-positioning/",
+      "summary": "Defines custom magnetic snap coordinates on a <layout> so two skin windows snap together at custom offsets.",
+      "attrs": [
+        {
+          "name": "id",
+          "type": "string",
+          "desc": "Snap point ID (matches another layout's snappoint)."
+        },
+        {
+          "name": "x",
+          "type": "int",
+          "desc": "Snap X coordinate."
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "desc": "Snap Y coordinate."
+        },
+        {
+          "name": "relatx",
+          "type": "0|1",
+          "desc": "Relative to right edge."
+        },
+        {
+          "name": "relaty",
+          "type": "0|1",
+          "desc": "Relative to bottom edge."
+        }
+      ],
+      "example": "<snappoint id=\"dock.bottom\" x=\"0\" y=\"0\" relaty=\"1\" />",
+      "tips": [
+        "Windows with matching snappoint IDs lock together smoothly when dragged near each other."
+      ]
+    },
+    {
+      "tag": "mouseredir",
+      "title": "Mouse Event Redirector",
+      "maki_class": "MouseRedir",
+      "category": "Input",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Invisible hit-test region that forwards all pointer events (clicks, drags, hovers) to another widget by target ID.",
+      "attrs": [
+        {
+          "name": "target",
+          "type": "string",
+          "desc": "ID of the widget that receives redirected mouse events."
+        }
+      ],
+      "example": "<mouseredir id=\"seek.hitbox\" x=\"10\" y=\"60\" w=\"200\" h=\"20\" target=\"seek.slider\" />",
+      "tips": [
+        "Great for giving a thin 4px slider a comfortable 16px click target."
+      ]
+    },
+    {
+      "tag": "checkbox",
+      "title": "Checkbox Control",
+      "maki_class": "CheckBox",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Standard Wasabi checkbox control with text label and checked state.",
+      "attrs": [
+        {
+          "name": "text",
+          "type": "string",
+          "desc": "Label shown beside the checkbox."
+        },
+        {
+          "name": "cfgattrib",
+          "type": "guid;name",
+          "desc": "Optional bound config attribute."
+        }
+      ],
+      "example": "<checkbox id=\"opt.aot\" x=\"10\" y=\"10\" w=\"140\" h=\"16\" text=\"Always on top\" />",
+      "tips": [
+        "Listen to onToggle(int newstate) in MAKI."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi form control primarily used in Bento / 5.x skins."
+      }
+    },
+    {
+      "tag": "dropdownlist",
+      "title": "Dropdown Selector",
+      "maki_class": "DropDownList",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Combo-box dropdown menu populated and read from MAKI (addItem, selectItem, onSelect).",
+      "attrs": [
+        {
+          "name": "listheight",
+          "type": "int",
+          "desc": "Popup dropdown list height in pixels."
+        }
+      ],
+      "example": "<dropdownlist id=\"preset.picker\" x=\"10\" y=\"10\" w=\"140\" h=\"20\" listheight=\"120\" />",
+      "tips": [
+        "Call addItem(\"Name\") in System.onScriptLoaded()."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi dropdown control primarily used in Bento / 5.x skins."
+      }
+    },
+    {
+      "tag": "edit",
+      "title": "Single-Line Text Input",
+      "maki_class": "Edit",
+      "category": "Controls",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Editable text input field with getText(), setText(), onEnter(), and onEditUpdate() in MAKI.",
+      "attrs": [
+        {
+          "name": "text",
+          "type": "string",
+          "desc": "Initial text value."
+        },
+        {
+          "name": "autoenter",
+          "type": "0|1",
+          "desc": "Fire onEnter automatically when focus leaves."
+        }
+      ],
+      "example": "<edit id=\"search.box\" x=\"10\" y=\"10\" w=\"160\" h=\"20\" />",
+      "tips": [
+        "Use onEnter() in MAKI to run a search or command."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi text input control primarily used in Bento / 5.x skins."
+      }
+    },
+    {
+      "tag": "tabsheet",
+      "title": "Tabbed View Container",
+      "maki_class": "TabSheet",
+      "category": "Layout",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Organizes multiple child <group> panels into clickable tabs.",
+      "attrs": [
+        {
+          "name": "contentmarginbottom",
+          "type": "int",
+          "desc": "Bottom margin inside tab body."
+        }
+      ],
+      "example": "<tabsheet id=\"drawer.tabs\" x=\"8\" y=\"24\" w=\"240\" h=\"120\">\n  <group id=\"tab.1\" name=\"EQ\" />\n  <group id=\"tab.2\" name=\"Vis\" />\n</tabsheet>",
+      "tips": [
+        "Each child group's name=\"...\" becomes its tab label."
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Tabbed container primarily used in Bento / 5.x skins."
+      }
+    },
+    {
+      "tag": "browser",
+      "title": "Embedded Web Browser",
+      "maki_class": "Browser",
+      "category": "Components",
+      "doc_url": "/walkit/skinning/modern/xml-reference/",
+      "summary": "Embeds a web browser view controlled via navigateUrl(), back(), forward(), and onDocumentComplete() in MAKI.",
+      "attrs": [
+        {
+          "name": "url",
+          "type": "string",
+          "desc": "Initial URL to load."
+        },
+        {
+          "name": "scrollbars",
+          "type": "auto|always|never",
+          "desc": "Scrollbar visibility."
+        }
+      ],
+      "example": "<browser id=\"mini.browser\" x=\"8\" y=\"24\" w=\"-16\" h=\"-32\" relatw=\"1\" relath=\"1\" />",
+      "tips": [
+        "Used by Bento's built-in Mini Browser tab."
+      ],
+      "compat": {
+        "badge": "Limited",
+        "note": "Desktop Winamp embedded IE/Trident web browser surface. Rendered as a placeholder surface in walkit."
+      }
+    }
+  ],
+  "classic_cursors": [
+    {
+      "file": "normal.cur",
+      "window": "Main Window",
+      "kind": "Arrow",
+      "summary": "Default pointer over Main Window body, buttons, and inactive areas."
+    },
+    {
+      "file": "titlebar.cur",
+      "window": "Main Window",
+      "kind": "Move",
+      "summary": "Shown over the Main Window titlebar (drag to move window)."
+    },
+    {
+      "file": "close.cur",
+      "window": "Main Window & Shade",
+      "kind": "Close",
+      "summary": "Shown over the close (X) button on Main Window and Main Shade."
+    },
+    {
+      "file": "min.cur",
+      "window": "Main Window & Shade",
+      "kind": "Arrow",
+      "summary": "Shown over the minimize (_) button."
+    },
+    {
+      "file": "winbut.cur",
+      "window": "Main Window & Shade",
+      "kind": "Arrow",
+      "summary": "Shown over the windowshade toggle button."
+    },
+    {
+      "file": "mainmenu.cur",
+      "window": "Main Window",
+      "kind": "Arrow",
+      "summary": "Shown over the top-left Winamp system menu button."
+    },
+    {
+      "file": "posbar.cur",
+      "window": "Main Window",
+      "kind": "HorizontalSlide",
+      "summary": "Shown over the track seek/position bar."
+    },
+    {
+      "file": "volbal.cur",
+      "window": "Main Window",
+      "kind": "HorizontalSlide",
+      "summary": "Shared cursor shown over both the Volume and Balance sliders."
+    },
+    {
+      "file": "songname.cur",
+      "window": "Main Window",
+      "kind": "HorizontalSlide",
+      "summary": "Shown over the scrolling song title display."
+    },
+    {
+      "file": "wsnormal.cur",
+      "window": "Main Windowshade",
+      "kind": "Arrow",
+      "summary": "Default pointer over the 275×14 Main Windowshade bar."
+    },
+    {
+      "file": "wsposbar.cur",
+      "window": "Main Windowshade",
+      "kind": "HorizontalSlide",
+      "summary": "Shown over the mini seek slider in Main Windowshade."
+    },
+    {
+      "file": "mmenu.cur",
+      "window": "Main Windowshade",
+      "kind": "Arrow",
+      "summary": "Shown over the left menu button in Main Windowshade."
+    },
+    {
+      "file": "eqnormal.cur",
+      "window": "Equalizer",
+      "kind": "Arrow",
+      "summary": "Default pointer over the Equalizer window."
+    },
+    {
+      "file": "eqtitle.cur",
+      "window": "Equalizer",
+      "kind": "Move",
+      "summary": "Shown over the Equalizer titlebar."
+    },
+    {
+      "file": "eqclose.cur",
+      "window": "Equalizer",
+      "kind": "Close",
+      "summary": "Shown over the Equalizer close button."
+    },
+    {
+      "file": "eqslid.cur",
+      "window": "Equalizer",
+      "kind": "VerticalSlide",
+      "summary": "Shown over the EQ preamp and 10 vertical frequency band sliders."
+    },
+    {
+      "file": "pnormal.cur",
+      "window": "Playlist Editor",
+      "kind": "Arrow",
+      "summary": "Default pointer over the Playlist Editor."
+    },
+    {
+      "file": "ptbar.cur",
+      "window": "Playlist Editor",
+      "kind": "Move",
+      "summary": "Shown over the Playlist Editor titlebar."
+    },
+    {
+      "file": "pclose.cur",
+      "window": "Playlist & Shade",
+      "kind": "Close",
+      "summary": "Shown over the Playlist Editor close button."
+    },
+    {
+      "file": "pwinbut.cur",
+      "window": "Playlist & Shade",
+      "kind": "Arrow",
+      "summary": "Shown over the Playlist windowshade button."
+    },
+    {
+      "file": "pvscroll.cur",
+      "window": "Playlist Editor",
+      "kind": "VerticalSlide",
+      "summary": "Shown over the Playlist vertical scrollbar."
+    },
+    {
+      "file": "psize.cur",
+      "window": "Playlist Editor",
+      "kind": "Resize",
+      "summary": "Shown over the bottom-right Playlist resize grip."
+    },
+    {
+      "file": "pwsnorm.cur",
+      "window": "Playlist Shade",
+      "kind": "Arrow",
+      "summary": "Default pointer over the Playlist Windowshade bar."
+    },
+    {
+      "file": "pwssize.cur",
+      "window": "Playlist Shade",
+      "kind": "HorizontalSlide",
+      "summary": "Shown over the right horizontal resize grip on Playlist Windowshade."
+    }
+  ],
+  "global_gui_attrs": [
+    {
+      "name": "id",
+      "type": "string",
+      "desc": "Unique identifier used by MAKI findObject(\"...\") and <sendparams target=\"...\"/>."
+    },
+    {
+      "name": "x",
+      "type": "int",
+      "desc": "Horizontal offset in 1× logical pixels from parent's left edge (or right edge when relatx=\"1\")."
+    },
+    {
+      "name": "y",
+      "type": "int",
+      "desc": "Vertical offset in 1× logical pixels from parent's top edge (or bottom edge when relaty=\"1\")."
+    },
+    {
+      "name": "w",
+      "type": "int",
+      "desc": "Width in 1× logical pixels (or relative delta when relatw=\"1\", or 0 to auto-size from bitmap)."
+    },
+    {
+      "name": "h",
+      "type": "int",
+      "desc": "Height in 1× logical pixels (or relative delta when relath=\"1\", or 0 to auto-size from bitmap)."
+    },
+    {
+      "name": "relatx",
+      "type": "0|1|2",
+      "desc": "0 = absolute x, 1 = offset from parent right edge, 2 = proportional (0..10000)."
+    },
+    {
+      "name": "relaty",
+      "type": "0|1|2",
+      "desc": "0 = absolute y, 1 = offset from parent bottom edge, 2 = proportional (0..10000)."
+    },
+    {
+      "name": "relatw",
+      "type": "0|1|2",
+      "desc": "0 = fixed width, 1 = parent width + w (e.g. w=\"-16\"), 2 = proportional."
+    },
+    {
+      "name": "relath",
+      "type": "0|1|2",
+      "desc": "0 = fixed height, 1 = parent height + h (e.g. h=\"-24\"), 2 = proportional."
+    },
+    {
+      "name": "fitparent",
+      "type": "0|1",
+      "desc": "Shorthand for x=\"0\" y=\"0\" w=\"0\" h=\"0\" relatw=\"1\" relath=\"1\"."
+    },
+    {
+      "name": "visible",
+      "type": "0|1",
+      "desc": "Initial visibility (default 1). Set 0 to start hidden and reveal via MAKI show()."
+    },
+    {
+      "name": "alpha",
+      "type": "0..255",
+      "desc": "Widget opacity (0 = invisible, 255 = fully opaque)."
+    },
+    {
+      "name": "activealpha",
+      "type": "0..255",
+      "desc": "Opacity when the parent window has focus."
+    },
+    {
+      "name": "inactivealpha",
+      "type": "0..255",
+      "desc": "Opacity when the parent window is unfocused."
+    },
+    {
+      "name": "ghost",
+      "type": "0|1",
+      "desc": "1 = completely transparent to mouse clicks (pointer passes through to widgets underneath)."
+    },
+    {
+      "name": "sysregion",
+      "type": "0|1|-1|-2",
+      "desc": "1 = add opaque bitmap pixels to window shape; -1 = subtract; -2 = bounding rect; 0 = ignore."
+    },
+    {
+      "name": "rectrgn",
+      "type": "0|1",
+      "desc": "1 = use rectangular hit/shape region instead of bitmap alpha mask."
+    },
+    {
+      "name": "regionop",
+      "type": "0|1|-1",
+      "desc": "Boolean operation when combining this widget's region with the parent window shape."
+    },
+    {
+      "name": "tooltip",
+      "type": "string",
+      "desc": "Hover tooltip text shown over this widget."
+    },
+    {
+      "name": "move",
+      "type": "0|1",
+      "desc": "1 = dragging this widget moves the parent window (like a titlebar)."
+    },
+    {
+      "name": "cursor",
+      "type": "cursor-id",
+      "desc": "Custom cursor ID (declared via <cursor>) shown when hovering this widget."
+    },
+    {
+      "name": "gammagroup",
+      "type": "string",
+      "desc": "Color theme <gammagroup> applied to this widget's rendered bitmap/colors."
+    },
+    {
+      "name": "droptarget",
+      "type": "string",
+      "desc": "Drag-and-drop target ID (e.g. \"pldr\" for playlist files)."
+    },
+    {
+      "name": "dblclickaction",
+      "type": "action",
+      "desc": "Action executed on double-click (e.g. \"SWITCH;shade\")."
+    },
+    {
+      "name": "nofocus",
+      "type": "0|1",
+      "desc": "1 = clicking this widget does not steal keyboard focus."
+    },
+    {
+      "name": "minimum_w",
+      "type": "int",
+      "desc": "Minimum resized width in logical pixels (on <layout>)."
+    },
+    {
+      "name": "minimum_h",
+      "type": "int",
+      "desc": "Minimum resized height in logical pixels (on <layout>)."
+    },
+    {
+      "name": "maximum_w",
+      "type": "int",
+      "desc": "Maximum resized width in logical pixels (on <layout>)."
+    },
+    {
+      "name": "maximum_h",
+      "type": "int",
+      "desc": "Maximum resized height in logical pixels (on <layout>)."
+    }
+  ],
+  "actions": [
+    {
+      "name": "PLAY",
+      "desc": "Start or restart audio playback."
+    },
+    {
+      "name": "PAUSE",
+      "desc": "Pause or resume playback."
+    },
+    {
+      "name": "STOP",
+      "desc": "Stop playback and reset position to 0."
+    },
+    {
+      "name": "PREV",
+      "desc": "Skip to the previous track in the playlist."
+    },
+    {
+      "name": "NEXT",
+      "desc": "Skip to the next track in the playlist."
+    },
+    {
+      "name": "EJECT",
+      "desc": "Open file dialog / load media."
+    },
+    {
+      "name": "SEEK",
+      "desc": "Bind a <slider> to the current track playback position."
+    },
+    {
+      "name": "VOLUME",
+      "desc": "Bind a <slider> to master volume (0..255)."
+    },
+    {
+      "name": "PAN",
+      "desc": "Bind a <slider> to stereo balance (-127..127)."
+    },
+    {
+      "name": "EQ_BAND",
+      "desc": "Bind a <slider> to EQ band param=\"1\"..\"10\"."
+    },
+    {
+      "name": "EQ_PREAMP",
+      "desc": "Bind a <slider> to EQ preamp gain."
+    },
+    {
+      "name": "EQ_AUTO",
+      "desc": "Toggle EQ Auto-load presets."
+    },
+    {
+      "name": "TOGGLE",
+      "desc": "Show/hide a container specified in param=\"container_id\" or component guid:{...}."
+    },
+    {
+      "name": "SWITCH",
+      "desc": "Switch the current container to the layout named in param=\"layout_id\"."
+    },
+    {
+      "name": "MINIMIZE",
+      "desc": "Minimize Winamp to the taskbar."
+    },
+    {
+      "name": "CLOSE",
+      "desc": "Close the parent window (or exit Winamp on the main container)."
+    },
+    {
+      "name": "SYSMENU",
+      "desc": "Open the Winamp system menu."
+    },
+    {
+      "name": "CONTROLMENU",
+      "desc": "Open the window control menu."
+    },
+    {
+      "name": "PE_ADD",
+      "desc": "Playlist Editor: Add files/URL menu."
+    },
+    {
+      "name": "PE_REM",
+      "desc": "Playlist Editor: Remove selected/crop menu."
+    },
+    {
+      "name": "PE_SEL",
+      "desc": "Playlist Editor: Selection menu."
+    },
+    {
+      "name": "PE_MISC",
+      "desc": "Playlist Editor: Misc/Sort menu."
+    },
+    {
+      "name": "PE_LIST",
+      "desc": "Playlist Editor: Manage playlist menu."
+    },
+    {
+      "name": "VID_FS",
+      "desc": "Video window: Toggle fullscreen."
+    },
+    {
+      "name": "VID_1X",
+      "desc": "Video window: 1× native size."
+    },
+    {
+      "name": "VID_2X",
+      "desc": "Video window: 2× size."
+    },
+    {
+      "name": "VID_MISC",
+      "desc": "Video window: Options menu."
+    },
+    {
+      "name": "CB_PREV",
+      "desc": "ComponentBucket: Scroll left/up."
+    },
+    {
+      "name": "CB_NEXT",
+      "desc": "ComponentBucket: Scroll right/down."
+    }
+  ],
+  "text_displays": [
+    {
+      "name": "songname",
+      "desc": "Formatted song title (Artist - Title), scrolls when ticker=\"1\"."
+    },
+    {
+      "name": "songtitle",
+      "desc": "Track title metadata only."
+    },
+    {
+      "name": "songartist",
+      "desc": "Track artist metadata."
+    },
+    {
+      "name": "songalbum",
+      "desc": "Track album metadata."
+    },
+    {
+      "name": "songlength",
+      "desc": "Total track length (MM:SS)."
+    },
+    {
+      "name": "songinfo",
+      "desc": "Bitrate + sample rate + channels summary."
+    },
+    {
+      "name": "songbitrate",
+      "desc": "Audio bitrate in kbps (e.g. 320)."
+    },
+    {
+      "name": "songsamplerate",
+      "desc": "Sample rate in kHz (e.g. 44)."
+    },
+    {
+      "name": "time",
+      "desc": "Elapsed or remaining time (MM:SS), toggles on click."
+    },
+    {
+      "name": "timeelapsed",
+      "desc": "Elapsed playback time (MM:SS)."
+    },
+    {
+      "name": "timeremaining",
+      "desc": "Remaining playback time (-MM:SS)."
+    },
+    {
+      "name": "pe_info",
+      "desc": "Playlist Editor footer stats (selected / total length)."
+    },
+    {
+      "name": "vid_info",
+      "desc": "Video resolution and codec info."
+    },
+    {
+      "name": "componentbucket",
+      "desc": "Active hovered item label inside a <componentbucket>."
+    }
+  ],
+  "component_guids": [
+    {
+      "name": "Playlist Editor",
+      "guid": "guid:{45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D}"
+    },
+    {
+      "name": "Media Library",
+      "guid": "guid:{6B0EDF80-C9A5-11D3-9F26-00C04F39FFC6}"
+    },
+    {
+      "name": "Video Window",
+      "guid": "guid:{F0816D7B-FFFC-4343-80F2-E8199AA15CC3}"
+    },
+    {
+      "name": "AVS Visualization",
+      "guid": "guid:{0000000A-000C-0010-FF7B-01014263450C}"
+    },
+    {
+      "name": "All Dynamic Components",
+      "guid": "@all@"
+    }
+  ]
+}
