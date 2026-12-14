@@ -405,6 +405,10 @@ mod wasm_bridge {
             to_json(&self.core.hit_test(window_id, x, y))
         }
 
+        pub fn hit_test_all_json(&mut self, window_id: usize, x: i32, y: i32) -> String {
+            to_json(&self.core.hit_test_all(window_id, x, y))
+        }
+
         pub fn inspect_object_json(&self, window_id: usize, obj_id: usize) -> String {
             to_json(&self.core.inspect_object(window_id, obj_id))
         }

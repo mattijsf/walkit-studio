@@ -29,8 +29,8 @@ use crate::maki_compiler::disassemble_maki;
 use crate::project::{
     base_1x_path, classic_region_section_for_file, classic_sheet_regions, classic_zone_doc,
     downsample_2x_to_1x, encode_image_for_path, enrich_classic_tree, find_tree_node,
-    generate_region_section_from_rgba, genex_palette_slot_at, hi_dpi_path, hit_tree_node,
-    is_cursor_path, is_hi_dpi_path, is_image_path, is_text_path, load_template,
+    generate_region_section_from_rgba, genex_palette_slot_at, hi_dpi_path, hit_tree_candidates,
+    is_container_node, is_cursor_path, is_hi_dpi_path, is_image_path, is_text_path, load_template,
     starter_content_for_path, upscale_1x_to_2x, SkinProject, ValidationIssue, CLASSIC_PART_BASE,
     TEMPLATES,
 };
@@ -197,6 +197,19 @@ pub struct ImageInfoDto {
     pub is_genex: bool,
     pub compat: Option<CompatNote>,
     pub zones: Vec<SpriteZoneDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct HitCandidateDto {
+    pub obj_id: usize,
+    pub id: String,
+    pub tag: String,
+    pub class_name: String,
+    pub rect: RectDto,
+    pub ghost: bool,
+    pub is_container: bool,
+    pub is_classic_part: bool,
+    pub classic_zone_label: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1494,23 +1507,69 @@ impl StudioCore {
             .map(TreeNodeDto::from)
     }
 
-    pub fn hit_test(&mut self, window_id: usize, x: i32, y: i32) -> Option<ObjectInspectionDto> {
+    fn refresh_modern_window_tree(&mut self, wid: WindowId) {
+        if self.project.is_classic() {
+            return;
+        }
+        if let Some(tree) = self
+            .runtime
+            .as_mut()
+            .and_then(|rt| rt.inspect_window_tree(wid))
+        {
+            self.tree_cache.insert(wid, tree);
+        }
+    }
+
+    pub fn hit_test_all(&mut self, window_id: usize, x: i32, y: i32) -> Vec<HitCandidateDto> {
         let wid = WindowId(window_id as u32);
-        let obj_id = if self.project.is_classic() {
-            self.tree_cache
-                .get(&wid)
-                .and_then(|tree| hit_tree_node(tree, x, y))
-        } else {
-            self.runtime
-                .as_mut()
-                .and_then(|rt| rt.inspect_hit(wid, x, y))
-                .or_else(|| {
-                    self.tree_cache
-                        .get(&wid)
-                        .and_then(|tree| hit_tree_node(tree, x, y))
-                })
-        }?;
-        self.inspect_object(window_id, obj_id)
+        self.refresh_modern_window_tree(wid);
+        let Some(tree) = self.tree_cache.get(&wid) else {
+            return Vec::new();
+        };
+        hit_tree_candidates(tree, x, y)
+            .into_iter()
+            .map(|node| {
+                let is_classic_part = node.obj_id >= CLASSIC_PART_BASE;
+                let classic_zone_label = if is_classic_part {
+                    let sheet = node
+                        .attrs
+                        .iter()
+                        .find(|(k, _)| k == "sheet")
+                        .map(|(_, v)| v.as_str());
+                    let zone = node
+                        .attrs
+                        .iter()
+                        .find(|(k, _)| k == "zone")
+                        .map(|(_, v)| v.as_str());
+                    match (sheet, zone) {
+                        (Some(sh), Some(zid)) => db()
+                            .sheet(sh)
+                            .and_then(|s| s.zones.iter().find(|z| z.id.eq_ignore_ascii_case(zid)))
+                            .map(|z| z.title.clone())
+                            .or_else(|| Some(classic_zone_doc(sh, zid).0.to_string())),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                HitCandidateDto {
+                    obj_id: node.obj_id,
+                    id: node.id.clone(),
+                    tag: node.tag.clone(),
+                    class_name: node.class_name.clone(),
+                    rect: node.rect.into(),
+                    ghost: node.ghost,
+                    is_container: is_container_node(node),
+                    is_classic_part,
+                    classic_zone_label,
+                }
+            })
+            .collect()
+    }
+
+    pub fn hit_test(&mut self, window_id: usize, x: i32, y: i32) -> Option<ObjectInspectionDto> {
+        let first = self.hit_test_all(window_id, x, y).into_iter().next()?;
+        self.inspect_object(window_id, first.obj_id)
     }
 
     pub fn inspect_object(&self, window_id: usize, obj_id: usize) -> Option<ObjectInspectionDto> {
@@ -3160,5 +3219,136 @@ mod tests {
             Some(compiled_bin.as_slice()),
             "Exported .wal must match live preview bytecode"
         );
+    }
+
+    #[test]
+    fn overlapping_hit_ranking_prefers_smallest_interactive_zone() {
+        let make_node = |obj_id: usize,
+                         id: &str,
+                         tag: &str,
+                         rect: Rect,
+                         ghost: bool,
+                         alpha: i32,
+                         children: Vec<InspectNode>| InspectNode {
+            obj_id,
+            id: id.into(),
+            tag: tag.into(),
+            class_name: tag.into(),
+            rect,
+            visible: true,
+            alpha,
+            ghost,
+            attrs: Vec::new(),
+            children,
+        };
+
+        // Simulates Winamp Modern: a small Play button rendered before a large full-bar overlay
+        // (`player.bar.rightbottom`, both non-ghost and ghost variants) and an invisible hover glow.
+        let play_btn = make_node(
+            10,
+            "Play",
+            "button",
+            Rect::new(40, 110, 28, 28),
+            false,
+            255,
+            Vec::new(),
+        );
+        let pause_btn = make_node(
+            11,
+            "Pause",
+            "button",
+            Rect::new(64, 110, 28, 28),
+            false,
+            255,
+            Vec::new(),
+        );
+        let large_overlay = make_node(
+            12,
+            "player.bar.rightbottom",
+            "layer",
+            Rect::new(0, 35, 354, 126),
+            false,
+            255,
+            Vec::new(),
+        );
+        let ghost_glow = make_node(
+            13,
+            "play.glow",
+            "layer",
+            Rect::new(42, 112, 24, 24),
+            true,
+            255,
+            Vec::new(),
+        );
+        let invisible_layer = make_node(
+            14,
+            "hidden.layer",
+            "layer",
+            Rect::new(44, 114, 16, 16),
+            false,
+            0,
+            Vec::new(),
+        );
+        let root = make_node(
+            1,
+            "normal",
+            "layout",
+            Rect::new(0, 0, 354, 172),
+            false,
+            255,
+            vec![
+                play_btn,
+                pause_btn,
+                large_overlay,
+                ghost_glow,
+                invisible_layer,
+            ],
+        );
+
+        // Click inside Play button (50, 120): Play beats huge overlay, ghost glow, and layout.
+        // Invisible alpha=0 layer is excluded.
+        let hits = hit_tree_candidates(&root, 50, 120);
+        let ids: Vec<&str> = hits.iter().map(|n| n.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec!["Play", "player.bar.rightbottom", "play.glow", "normal"]
+        );
+
+        // Click in the 4px overlap between Play (40..68) and Pause (64..92) at x=65 (closer to Play's center 54 vs Pause's center 78)
+        let overlap_left = hit_tree_candidates(&root, 65, 120);
+        assert_eq!(overlap_left[0].id, "Play");
+        assert_eq!(overlap_left[1].id, "Pause");
+
+        // At x=67 (closer to Pause's center 78 vs Play's center 54), Pause wins
+        let overlap_right = hit_tree_candidates(&root, 67, 120);
+        assert_eq!(overlap_right[0].id, "Pause");
+        assert_eq!(overlap_right[1].id, "Play");
+    }
+
+    #[test]
+    fn classic_hit_test_all_returns_button_before_background() {
+        let mut core = StudioCore::new();
+        core.load_template("walkit_classic");
+        let main_win = core
+            .windows()
+            .into_iter()
+            .find(|w| w.is_main)
+            .expect("classic main window");
+        // Classic Play button sits around (45, 96) inside MAIN.BMP (275x116)
+        let hits = core.hit_test_all(main_win.id, 45, 96);
+        assert!(
+            hits.len() >= 2,
+            "Expected overlapping button + background hits, got {hits:?}"
+        );
+        let first_area = hits[0].rect.width * hits[0].rect.height;
+        let last_area = hits.last().unwrap().rect.width * hits.last().unwrap().rect.height;
+        assert!(
+            first_area < last_area,
+            "Smallest zone should come before larger background/layout: {hits:?}"
+        );
+        let top_insp = core
+            .hit_test(main_win.id, 45, 96)
+            .expect("hit_test should return top candidate");
+        assert_eq!(top_insp.node.obj_id, hits[0].obj_id);
     }
 }

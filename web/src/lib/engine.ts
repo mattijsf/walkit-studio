@@ -7,6 +7,7 @@ import type {
   DrawCmdInfo,
   GammaGroup,
   GammaSet,
+  HitCandidate,
   ImageInfo,
   ObjectInspection,
   PlayerState,
@@ -117,6 +118,7 @@ export interface RawWasmEngine {
 
   window_tree_json(windowId: number): string;
   hit_test_json(windowId: number, x: number, y: number): string;
+  hit_test_all_json(windowId: number, x: number, y: number): string;
   inspect_object_json(windowId: number, objId: number): string;
   inspect_set_param(objId: number, key: string, value: string): boolean;
 
@@ -458,6 +460,12 @@ export class StudioClient {
     return JSON.parse(
       this.raw.hit_test_json(windowId, Math.round(x), Math.round(y))
     ) as ObjectInspection | null;
+  }
+
+  hitTestAll(windowId: number, x: number, y: number): HitCandidate[] {
+    return JSON.parse(
+      this.raw.hit_test_all_json(windowId, Math.round(x), Math.round(y))
+    ) as HitCandidate[];
   }
 
   inspectObject(windowId: number, objId: number): ObjectInspection | null {

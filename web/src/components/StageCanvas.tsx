@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
+  ChevronDown,
   Code2,
   Copy,
   Crosshair,
@@ -10,6 +11,7 @@ import {
   EyeOff,
   BookOpen,
   Hand,
+  Layers,
   Maximize2,
   Minimize2,
   MousePointer,
@@ -24,6 +26,7 @@ import { copyToClipboard } from "../lib/session";
 import { useViewportGestures } from "../lib/useViewportGestures";
 import type {
   ContainerInfo,
+  HitCandidate,
   ObjectInspection,
   ProjectSummary,
   Rect,
@@ -144,8 +147,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const [ctxMenu, setCtxMenu] = useState<{
     x: number;
     y: number;
+    windowId: number;
     inspection: ObjectInspection;
+    hits: HitCandidate[];
   } | null>(null);
+  const [pickStack, setPickStack] = useState<{
+    windowId: number;
+    x: number;
+    y: number;
+    hits: HitCandidate[];
+  } | null>(null);
+  const [stackMenuOpen, setStackMenuOpen] = useState(false);
+  const [hoverCount, setHoverCount] = useState<{ windowId: number; count: number } | null>(null);
 
   const { viewportEl, setViewportRef } = useViewportGestures({
     minZoom: 0.5,
@@ -181,8 +194,12 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       }
       if (e.code === "Space" && !e.repeat) setSpacePanning(true);
       if (e.key === "Alt") setAltInspect(true);
-      if (e.key === "Escape" && selectedObjRef.current) {
-        onSelectObjectRef.current(null);
+      if (e.key === "Escape") {
+        setCtxMenu(null);
+        setStackMenuOpen(false);
+        if (selectedObjRef.current) {
+          onSelectObjectRef.current(null);
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -242,6 +259,13 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     drawAllWindows();
   }, [drawAllWindows, frameVersion]);
 
+  useEffect(() => {
+    if (!selectedObj) {
+      setPickStack(null);
+      setStackMenuOpen(false);
+    }
+  }, [selectedObj]);
+
   const effectivePick = pickMode || altInspect;
 
   const toSkinCoords = (canvas: HTMLCanvasElement, clientX: number, clientY: number, win: WindowInfo) => {
@@ -254,11 +278,24 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     };
   };
 
+  const formatCandidateLabel = (c: HitCandidate) =>
+    c.classic_zone_label || c.id || `<${c.tag}>`;
+
   const openContextForHit = (win: WindowInfo, x: number, y: number, clientX: number, clientY: number) => {
-    const hit = client.hitTest(win.id, x, y);
-    if (hit) {
-      onSelectObject(hit);
-      setCtxMenu({ x: clientX, y: clientY, inspection: hit });
+    const hits = client.hitTestAll(win.id, x, y);
+    if (hits.length === 0) return;
+    const preferred =
+      selectedObj &&
+      selectedObj.windowId === win.id &&
+      hits.some((h) => h.obj_id === selectedObj.objId)
+        ? selectedObj.objId
+        : hits[0].obj_id;
+    const inspection = client.inspectObject(win.id, preferred) || client.hitTest(win.id, x, y);
+    if (inspection) {
+      onSelectObject(inspection);
+      setPickStack({ windowId: win.id, x, y, hits });
+      setStackMenuOpen(false);
+      setCtxMenu({ x: clientX, y: clientY, windowId: win.id, inspection, hits });
     }
   };
 
@@ -286,6 +323,17 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       selectedObj && selectedObj.windowId === win.id
         ? findNodeInTree(tree, selectedObj.objId)
         : null;
+    const activeStack =
+      selectedNode &&
+      pickStack &&
+      pickStack.windowId === win.id &&
+      pickStack.hits.length > 1 &&
+      pickStack.hits.some((h) => h.obj_id === selectedNode.obj_id)
+        ? pickStack
+        : null;
+    const activeStackIdx = activeStack
+      ? activeStack.hits.findIndex((h) => h.obj_id === selectedNode!.obj_id)
+      : -1;
     const allLeaves = showBounds ? collectLeafRects(tree) : [];
     const dispW = Math.max(1, Math.round(win.width * cardZoom));
     const dispH = Math.max(1, Math.round(win.height * cardZoom));
@@ -385,8 +433,30 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               }
               if (e.button !== 0) return;
               if (effectivePick) {
-                const hit = client.hitTest(win.id, pt.x, pt.y);
-                onSelectObject(hit);
+                const hits = client.hitTestAll(win.id, pt.x, pt.y);
+                if (hits.length === 0) {
+                  setPickStack(null);
+                  setStackMenuOpen(false);
+                  onSelectObject(null);
+                } else {
+                  let target = hits[0];
+                  if (
+                    pickStack &&
+                    pickStack.windowId === win.id &&
+                    Math.hypot(pickStack.x - pt.x, pickStack.y - pt.y) <= 4 &&
+                    selectedObj &&
+                    selectedObj.windowId === win.id &&
+                    hits.length > 1
+                  ) {
+                    const curIdx = hits.findIndex((h) => h.obj_id === selectedObj.objId);
+                    if (curIdx >= 0) {
+                      target = hits[(curIdx + 1) % hits.length];
+                    }
+                  }
+                  setPickStack({ windowId: win.id, x: pt.x, y: pt.y, hits });
+                  setStackMenuOpen(false);
+                  onSelectObject(client.inspectObject(win.id, target.obj_id));
+                }
               } else {
                 activePointerWinRef.current = win.id;
                 client.pointerDown(win.id, pt.x, pt.y);
@@ -398,10 +468,14 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               const canvas = e.currentTarget;
               const pt = toSkinCoords(canvas, e.clientX, e.clientY, win);
               if (effectivePick) {
-                const hit = client.hitTest(win.id, pt.x, pt.y);
-                onHoverObject(
-                  hit ? { windowId: win.id, objId: hit.node.obj_id } : null
-                );
+                const hits = client.hitTestAll(win.id, pt.x, pt.y);
+                if (hits.length > 0) {
+                  onHoverObject({ windowId: win.id, objId: hits[0].obj_id });
+                  setHoverCount({ windowId: win.id, count: hits.length });
+                } else {
+                  onHoverObject(null);
+                  setHoverCount(null);
+                }
               } else if (activePointerWinRef.current === win.id) {
                 client.pointerMove(win.id, pt.x, pt.y);
                 drawAllWindows();
@@ -424,7 +498,10 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               drawAllWindows();
             }}
             onMouseLeave={() => {
-              if (effectivePick) onHoverObject(null);
+              if (effectivePick) {
+                onHoverObject(null);
+                setHoverCount(null);
+              }
             }}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -478,6 +555,9 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               <div className="absolute -top-5 left-0 whitespace-nowrap bg-[#0d141c] border border-[#4ae3b5]/70 text-[#6bf0c6] text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow-lg">
                 {hoveredNode.id || hoveredNode.tag} · {hoveredNode.rect.width}×
                 {hoveredNode.rect.height}
+                {hoverCount && hoverCount.windowId === win.id && hoverCount.count > 1 && (
+                  <span className="ml-1.5 text-slate-400">+{hoverCount.count - 1}</span>
+                )}
               </div>
             </div>
           )}
@@ -491,7 +571,9 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                 width: Math.max(2, selectedNode.rect.width * cardZoom),
                 height: Math.max(2, selectedNode.rect.height * cardZoom),
               }}
-              className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 z-20"
+              className={`pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 ${
+                stackMenuOpen ? "z-40" : "z-20"
+              }`}
             >
               <div className="pointer-events-auto absolute -bottom-5 left-0 inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow">
                 <span>
@@ -499,11 +581,30 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                   {selectedNode.rect.top} · {selectedNode.rect.width}×
                   {selectedNode.rect.height})
                 </span>
+                {activeStack && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStackMenuOpen((v) => !v);
+                    }}
+                    title="Overlapping zones at this point (smallest first). Click to pick another zone, or click the same spot again to cycle."
+                    className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-black/15 hover:bg-black/25 transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-2.5 h-2.5" />
+                    <span>
+                      {activeStackIdx + 1}/{activeStack.hits.length}
+                    </span>
+                    <ChevronDown className="w-2.5 h-2.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
+                    setStackMenuOpen(false);
                     onSelectObject(null);
                   }}
                   title="Clear selection (Esc)"
@@ -513,6 +614,65 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                   <X className="w-2.5 h-2.5" />
                 </button>
               </div>
+
+              {/* Overlapping Zones Picker Dropdown */}
+              {activeStack && stackMenuOpen && (
+                <div
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseLeave={() => onHoverObject(null)}
+                  className="pointer-events-auto absolute top-full mt-6 left-0 z-40 w-64 max-h-56 overflow-y-auto bg-[#141923] border border-[#2e394f] rounded-lg shadow-2xl py-1 text-[11px] font-sans"
+                >
+                  <div className="px-2.5 py-1 border-b border-[#222a3a] flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                    <span>Overlapping zones ({activeStack.hits.length})</span>
+                    <span className="normal-case tracking-normal text-slate-500">
+                      smallest first
+                    </span>
+                  </div>
+                  {activeStack.hits.map((cand) => {
+                    const isCurrent = cand.obj_id === selectedNode.obj_id;
+                    return (
+                      <button
+                        key={cand.obj_id}
+                        type="button"
+                        onMouseEnter={() =>
+                          onHoverObject({ windowId: win.id, objId: cand.obj_id })
+                        }
+                        onClick={() => {
+                          onSelectObject(client.inspectObject(win.id, cand.obj_id));
+                          onHoverObject(null);
+                          setStackMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 flex items-center gap-1.5 transition-colors ${
+                          isCurrent
+                            ? "bg-amber-400/15 text-amber-200"
+                            : "text-slate-200 hover:bg-[#1e2738]"
+                        }`}
+                      >
+                        <span className="shrink-0 font-mono-code text-[9.5px] px-1 py-0 rounded bg-[#0c1018] border border-[#263044] text-teal-300">
+                          {cand.tag}
+                        </span>
+                        <span className="truncate font-mono-code text-[11px] flex-1">
+                          {formatCandidateLabel(cand)}
+                        </span>
+                        {cand.ghost && (
+                          <span className="shrink-0 text-[9px] px-1 rounded bg-slate-700/60 text-slate-400">
+                            ghost
+                          </span>
+                        )}
+                        {cand.is_container && (
+                          <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/20 text-indigo-300">
+                            group
+                          </span>
+                        )}
+                        <span className="shrink-0 font-mono-code text-[10px] text-slate-500">
+                          {cand.rect.width}×{cand.rect.height}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -523,7 +683,10 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   return (
     <div
       className="h-full flex flex-col bg-[#0b0e14] select-none relative overflow-hidden"
-      onClick={() => ctxMenu && setCtxMenu(null)}
+      onClick={() => {
+        if (ctxMenu) setCtxMenu(null);
+        if (stackMenuOpen) setStackMenuOpen(false);
+      }}
     >
       {/* Stage Top Control Bar */}
       <div className="min-h-9 px-2 py-1 border-b border-[#222938] bg-[#11151d] flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto shrink-0">
@@ -779,15 +942,21 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       {ctxMenu && (
         <div
           style={{
-            left: Math.min(ctxMenu.x, window.innerWidth - 230),
-            top: Math.min(ctxMenu.y, window.innerHeight - 220),
+            left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 268)),
+            top: Math.max(
+              8,
+              Math.min(ctxMenu.y, window.innerHeight - (ctxMenu.hits.length > 1 ? 380 : 220))
+            ),
           }}
-          className="fixed z-50 w-56 bg-[#141923] border border-[#2e394f] rounded-xl shadow-2xl py-1.5 text-[12px]"
+          className="fixed z-50 w-64 bg-[#141923] border border-[#2e394f] rounded-xl shadow-2xl py-1.5 text-[12px]"
           onClick={(e) => e.stopPropagation()}
+          onMouseLeave={() => onHoverObject(null)}
         >
           <div className="px-3 py-1 border-b border-[#222a3a] mb-1">
             <div className="font-mono-code text-[11.5px] font-semibold text-[#5ce0b8] truncate">
-              {ctxMenu.inspection.node.id || ctxMenu.inspection.node.tag}
+              {ctxMenu.inspection.classic_zone_label ||
+                ctxMenu.inspection.node.id ||
+                ctxMenu.inspection.node.tag}
             </div>
             <div className="text-[10.5px] text-slate-500">
               {ctxMenu.inspection.node.class_name} · {ctxMenu.inspection.node.rect.width}×
@@ -826,7 +995,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               className="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-[#1e2738] flex items-center gap-2"
             >
               <Code2 className="w-3.5 h-3.5 text-amber-300" />
-              <span>
+              <span className="truncate">
                 Jump to {ctxMenu.inspection.xml_file}:{ctxMenu.inspection.xml_line}
               </span>
             </button>
@@ -870,6 +1039,64 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
             <Copy className="w-3.5 h-3.5 text-slate-400" />
             <span>Copy Element / Zone ID</span>
           </button>
+
+          {ctxMenu.hits.length > 1 && (
+            <div className="mt-1 pt-1 border-t border-[#222a3a]">
+              <div className="px-3 py-1 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                <span className="flex items-center gap-1">
+                  <Layers className="w-3 h-3 text-amber-300" />
+                  <span>Overlapping ({ctxMenu.hits.length})</span>
+                </span>
+                <span className="normal-case tracking-normal text-slate-500">smallest first</span>
+              </div>
+              <div className="max-h-40 overflow-y-auto">
+                {ctxMenu.hits.map((cand) => {
+                  const isCurrent = cand.obj_id === ctxMenu.inspection.node.obj_id;
+                  return (
+                    <button
+                      key={cand.obj_id}
+                      type="button"
+                      onMouseEnter={() =>
+                        onHoverObject({ windowId: ctxMenu.windowId, objId: cand.obj_id })
+                      }
+                      onClick={() => {
+                        const next = client.inspectObject(ctxMenu.windowId, cand.obj_id);
+                        if (next) {
+                          onSelectObject(next);
+                          setCtxMenu((prev) => (prev ? { ...prev, inspection: next } : null));
+                        }
+                      }}
+                      className={`w-full text-left px-3 py-1 flex items-center gap-1.5 text-[11px] transition-colors ${
+                        isCurrent
+                          ? "bg-amber-400/15 text-amber-200"
+                          : "text-slate-300 hover:bg-[#1e2738]"
+                      }`}
+                    >
+                      <span className="shrink-0 font-mono-code text-[9.5px] px-1 rounded bg-[#0c1018] border border-[#263044] text-teal-300">
+                        {cand.tag}
+                      </span>
+                      <span className="truncate font-mono-code flex-1">
+                        {formatCandidateLabel(cand)}
+                      </span>
+                      {cand.ghost && (
+                        <span className="shrink-0 text-[9px] px-1 rounded bg-slate-700/60 text-slate-400">
+                          ghost
+                        </span>
+                      )}
+                      {cand.is_container && (
+                        <span className="shrink-0 text-[9px] px-1 rounded bg-indigo-500/20 text-indigo-300">
+                          group
+                        </span>
+                      )}
+                      <span className="shrink-0 font-mono-code text-[10px] text-slate-500">
+                        {cand.rect.width}×{cand.rect.height}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

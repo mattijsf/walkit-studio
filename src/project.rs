@@ -1664,17 +1664,140 @@ pub fn find_tree_node(node: &InspectNode, oid: usize) -> Option<&InspectNode> {
     None
 }
 
-/// Hit-tests the deepest visible node in an enriched `InspectNode` tree at window-local `(x, y)`.
-pub fn hit_tree_node(node: &InspectNode, x: i32, y: i32) -> Option<usize> {
-    if !node.visible || !node.rect.contains(x, y) {
-        return None;
+/// Returns true if an `InspectNode` acts as a structural container (`<layout>`, `<group>`, etc.)
+/// rather than a concrete leaf widget or classic part.
+pub fn is_container_node(node: &InspectNode) -> bool {
+    if node.obj_id >= CLASSIC_PART_BASE {
+        return false;
     }
-    for ch in node.children.iter().rev() {
-        if let Some(hit) = hit_tree_node(ch, x, y) {
-            return Some(hit);
+    if !node.children.is_empty() {
+        return true;
+    }
+    matches!(
+        node.tag.to_ascii_lowercase().as_str(),
+        "layout" | "group" | "container" | "groupdef" | "windowholder"
+    )
+}
+
+fn is_interactive_widget(node: &InspectNode) -> bool {
+    if node.obj_id >= CLASSIC_PART_BASE {
+        return !node.id.ends_with(".bg");
+    }
+    let tag = node.tag.to_ascii_lowercase();
+    if matches!(
+        tag.as_str(),
+        "button"
+            | "togglebutton"
+            | "nstatesbutton"
+            | "slider"
+            | "checkbox"
+            | "dropdownlist"
+            | "edit"
+            | "text"
+            | "status"
+            | "vis"
+            | "eqvis"
+            | "animatedlayer"
+            | "browser"
+            | "tree"
+            | "list"
+            | "grid"
+            | "menu"
+            | "albumart"
+            | "wasabi:button"
+            | "wasabi:checkbox"
+            | "wasabi:dropdownlist"
+            | "wasabi:editbox"
+            | "wasabi:titlebar"
+    ) {
+        return true;
+    }
+    node.attrs
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("action") && !v.trim().is_empty())
+}
+
+/// Collects every visible node in an `InspectNode` tree covering window-local `(x, y)`, ordered
+/// so the most specific, smallest, closest interactive zone comes first and larger decorative /
+/// ghost overlays and enclosing containers appear beneath it.
+pub fn hit_tree_candidates(root: &InspectNode, x: i32, y: i32) -> Vec<&InspectNode> {
+    struct Entry<'a> {
+        node: &'a InspectNode,
+        tier: u8,
+        area: i64,
+        non_interactive: u8,
+        center_dist_sq: i64,
+        depth: usize,
+        paint_order: usize,
+    }
+
+    fn walk<'a>(
+        node: &'a InspectNode,
+        x: i32,
+        y: i32,
+        depth: usize,
+        paint_seq: &mut usize,
+        out: &mut Vec<Entry<'a>>,
+    ) {
+        if !node.visible || node.alpha <= 0 {
+            return;
+        }
+        let paint_order = *paint_seq;
+        *paint_seq += 1;
+
+        if node.rect.width > 0 && node.rect.height > 0 && node.rect.contains(x, y) {
+            let container = is_container_node(node);
+            let tier = if container {
+                2
+            } else if node.ghost {
+                1
+            } else {
+                0
+            };
+            let area = i64::from(node.rect.width) * i64::from(node.rect.height);
+            let px2 = i64::from(x) * 2 + 1;
+            let py2 = i64::from(y) * 2 + 1;
+            let cx2 = i64::from(node.rect.left) * 2 + i64::from(node.rect.width);
+            let cy2 = i64::from(node.rect.top) * 2 + i64::from(node.rect.height);
+            let dx = px2 - cx2;
+            let dy = py2 - cy2;
+            let center_dist_sq = dx * dx + dy * dy;
+            out.push(Entry {
+                node,
+                tier,
+                area,
+                non_interactive: u8::from(!is_interactive_widget(node)),
+                center_dist_sq,
+                depth,
+                paint_order,
+            });
+        }
+
+        for ch in &node.children {
+            walk(ch, x, y, depth + 1, paint_seq, out);
         }
     }
-    Some(node.obj_id)
+
+    let mut entries = Vec::new();
+    let mut seq = 0usize;
+    walk(root, x, y, 0, &mut seq, &mut entries);
+
+    entries.sort_by(|a, b| {
+        a.tier
+            .cmp(&b.tier)
+            .then_with(|| a.area.cmp(&b.area))
+            .then_with(|| a.non_interactive.cmp(&b.non_interactive))
+            .then_with(|| a.center_dist_sq.cmp(&b.center_dist_sq))
+            .then_with(|| b.depth.cmp(&a.depth))
+            .then_with(|| b.paint_order.cmp(&a.paint_order))
+    });
+
+    entries.into_iter().map(|e| e.node).collect()
+}
+
+/// Hit-tests the highest-priority visible node in an enriched `InspectNode` tree at `(x, y)`.
+pub fn hit_tree_node(node: &InspectNode, x: i32, y: i32) -> Option<usize> {
+    hit_tree_candidates(node, x, y).first().map(|n| n.obj_id)
 }
 
 fn make_classic_part(

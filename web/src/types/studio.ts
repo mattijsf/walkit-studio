@@ -127,6 +127,18 @@ export interface ImageInfo {
   zones: SpriteZone[];
 }
 
+export interface HitCandidate {
+  obj_id: number;
+  id: string;
+  tag: string;
+  class_name: string;
+  rect: Rect;
+  ghost: boolean;
+  is_container: boolean;
+  is_classic_part: boolean;
+  classic_zone_label: string | null;
+}
+
 export interface ObjectInspection {
   window_id: number;
   node: TreeNode;
