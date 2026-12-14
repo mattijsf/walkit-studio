@@ -197,10 +197,22 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     };
   }, []);
 
-  // Visible windows respecting hideMain toggle
+  // Visible windows respecting hideMain toggle; separate transient notifier toasts
   const visibleWindows = useMemo(
     () => windows.filter((w) => !(hideMain && w.is_main)),
     [windows, hideMain]
+  );
+  const isToastWindow = useCallback(
+    (w: WindowInfo) => !summary.is_classic && w.container.toLowerCase().includes("notifier"),
+    [summary.is_classic]
+  );
+  const stageWindows = useMemo(
+    () => visibleWindows.filter((w) => !isToastWindow(w)),
+    [visibleWindows, isToastWindow]
+  );
+  const toastWindows = useMemo(
+    () => visibleWindows.filter((w) => isToastWindow(w)),
+    [visibleWindows, isToastWindow]
   );
 
   // Blit rendered frames from WASM onto each window's <canvas>
@@ -263,6 +275,250 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     windows
       .filter((w) => w.layouts.some((l) => l.toLowerCase().includes("shade")))
       .every((w) => w.layout.toLowerCase().includes("shade"));
+
+  const renderWindowCard = (win: WindowInfo, cardZoom: number, isToast = false) => {
+    const tree = windowTrees[win.id];
+    const hoveredNode =
+      hoveredObj && hoveredObj.windowId === win.id
+        ? findNodeInTree(tree, hoveredObj.objId)
+        : null;
+    const selectedNode =
+      selectedObj && selectedObj.windowId === win.id
+        ? findNodeInTree(tree, selectedObj.objId)
+        : null;
+    const allLeaves = showBounds ? collectLeafRects(tree) : [];
+    const dispW = Math.max(1, Math.round(win.width * cardZoom));
+    const dispH = Math.max(1, Math.round(win.height * cardZoom));
+    const shadeLayout = win.layouts.find((l) => l.toLowerCase().includes("shade"));
+    const normalLayout =
+      win.layouts.find((l) => l.toLowerCase().includes("normal")) || win.layouts[0];
+    const isShaded = win.layout.toLowerCase().includes("shade");
+
+    return (
+      <div
+        key={win.id}
+        className={`flex flex-col ${isToast ? "items-end pointer-events-auto" : "items-start"} gap-1`}
+      >
+        {/* Floating Per-Window Chrome Header */}
+        <div className="flex items-center gap-1.5 text-[11px] px-1.5 py-0.5 rounded-md bg-[#10141c]/90 border border-[#232b3c]/90 backdrop-blur-sm text-slate-300 shadow">
+          <span className="font-semibold text-[#5ce0b8]">
+            {summary.is_classic ? classicFriendlyName(win.container) : win.container}
+          </span>
+          <span className="font-mono-code text-slate-500">
+            {win.width}×{win.height}
+          </span>
+          {replayLimit && replayLimit.windowId === win.id && (
+            <span className="px-1.5 py-0 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono-code text-[10px]">
+              Replay 0..{Math.max(0, replayLimit.maxCmds - 1)}
+            </span>
+          )}
+          {win.layouts.length > 1 && shadeLayout && normalLayout && (
+            <button
+              type="button"
+              onClick={() =>
+                onSetWindowLayout(win.id, isShaded ? normalLayout : shadeLayout)
+              }
+              className="px-1.5 py-0 rounded bg-[#1b2232] hover:bg-[#242e42] text-[10px] text-slate-300"
+              title="Switch between Normal and Shade layout"
+            >
+              {isShaded ? "Normal" : "Shade"}
+            </button>
+          )}
+          {win.layouts.length > 1 && !shadeLayout && (
+            <select
+              value={win.layout}
+              onChange={(e) => onSetWindowLayout(win.id, e.target.value)}
+              className="bg-[#182030] text-[10px] text-slate-200 rounded px-1 py-0 outline-none border border-[#2a3448]"
+            >
+              {win.layouts.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (win.is_main) {
+                onToggleHideMain();
+              } else {
+                const c = summary.containers.find(
+                  (x) => x.id.toLowerCase() === win.container.toLowerCase()
+                );
+                if (c) onToggleContainer(c);
+              }
+            }}
+            title="Hide this window"
+            className="ml-0.5 text-slate-500 hover:text-rose-300"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+
+        {/* Live Skin Canvas + Vector Overlay */}
+        <div
+          style={{ width: dispW, height: dispH }}
+          className="relative shadow-[0_14px_45px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
+        >
+          <canvas
+            ref={(el) => {
+              if (el) canvasMapRef.current.set(win.id, el);
+              else canvasMapRef.current.delete(win.id);
+            }}
+            style={{ width: dispW, height: dispH }}
+            className={`block pixelated ${
+              spacePanning
+                ? "cursor-grab"
+                : effectivePick
+                  ? "cursor-crosshair"
+                  : "cursor-default"
+            }`}
+            onMouseDown={(e) => {
+              if (spacePanning) return;
+              const canvas = e.currentTarget;
+              const pt = toSkinCoords(canvas, e.clientX, e.clientY, win);
+              if (e.button === 1) {
+                e.preventDefault();
+                openContextForHit(win, pt.x, pt.y, e.clientX, e.clientY);
+                return;
+              }
+              if (e.button !== 0) return;
+              if (effectivePick) {
+                const hit = client.hitTest(win.id, pt.x, pt.y);
+                onSelectObject(hit);
+              } else {
+                activePointerWinRef.current = win.id;
+                client.pointerDown(win.id, pt.x, pt.y);
+                drawAllWindows();
+              }
+            }}
+            onMouseMove={(e) => {
+              if (spacePanning || draggingPanRef.current) return;
+              const canvas = e.currentTarget;
+              const pt = toSkinCoords(canvas, e.clientX, e.clientY, win);
+              if (effectivePick) {
+                const hit = client.hitTest(win.id, pt.x, pt.y);
+                onHoverObject(
+                  hit ? { windowId: win.id, objId: hit.node.obj_id } : null
+                );
+              } else if (activePointerWinRef.current === win.id) {
+                client.pointerMove(win.id, pt.x, pt.y);
+                drawAllWindows();
+              } else {
+                client.pointerHover(win.id, pt.x, pt.y);
+              }
+            }}
+            onMouseUp={(e) => {
+              if (activePointerWinRef.current === win.id && !effectivePick) {
+                const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
+                client.pointerUp(win.id, pt.x, pt.y);
+                activePointerWinRef.current = null;
+                drawAllWindows();
+              }
+            }}
+            onDoubleClick={(e) => {
+              if (effectivePick || spacePanning) return;
+              const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
+              client.doubleTap(win.id, pt.x, pt.y);
+              drawAllWindows();
+            }}
+            onMouseLeave={() => {
+              if (effectivePick) onHoverObject(null);
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
+              openContextForHit(win, pt.x, pt.y, e.clientX, e.clientY);
+            }}
+          />
+
+          {/* Bounds Wireframe Layer */}
+          {showBounds && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {allLeaves.map((n) => (
+                <div
+                  key={n.obj_id}
+                  style={{
+                    left: n.rect.left * cardZoom,
+                    top: n.rect.top * cardZoom,
+                    width: Math.max(1, n.rect.width * cardZoom),
+                    height: Math.max(1, n.rect.height * cardZoom),
+                  }}
+                  className="absolute border border-sky-400/35 bg-sky-400/[0.03]"
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Draw Command Debug Highlight */}
+          {highlightDrawRect && highlightDrawRect.windowId === win.id && (
+            <div
+              style={{
+                left: highlightDrawRect.rect.left * cardZoom,
+                top: highlightDrawRect.rect.top * cardZoom,
+                width: Math.max(2, highlightDrawRect.rect.width * cardZoom),
+                height: Math.max(2, highlightDrawRect.rect.height * cardZoom),
+              }}
+              className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/20 z-20"
+            />
+          )}
+
+          {/* Hovered Element Box */}
+          {hoveredNode && (
+            <div
+              style={{
+                left: hoveredNode.rect.left * cardZoom,
+                top: hoveredNode.rect.top * cardZoom,
+                width: Math.max(2, hoveredNode.rect.width * cardZoom),
+                height: Math.max(2, hoveredNode.rect.height * cardZoom),
+              }}
+              className="pointer-events-none absolute border border-[#4ae3b5] bg-[#4ae3b5]/15 z-20"
+            >
+              <div className="absolute -top-5 left-0 whitespace-nowrap bg-[#0d141c] border border-[#4ae3b5]/70 text-[#6bf0c6] text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow-lg">
+                {hoveredNode.id || hoveredNode.tag} · {hoveredNode.rect.width}×
+                {hoveredNode.rect.height}
+              </div>
+            </div>
+          )}
+
+          {/* Selected Element Box */}
+          {selectedNode && (
+            <div
+              style={{
+                left: selectedNode.rect.left * cardZoom,
+                top: selectedNode.rect.top * cardZoom,
+                width: Math.max(2, selectedNode.rect.width * cardZoom),
+                height: Math.max(2, selectedNode.rect.height * cardZoom),
+              }}
+              className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 z-20"
+            >
+              <div className="pointer-events-auto absolute -bottom-5 left-0 inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow">
+                <span>
+                  {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
+                  {selectedNode.rect.top} · {selectedNode.rect.width}×
+                  {selectedNode.rect.height})
+                </span>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectObject(null);
+                  }}
+                  title="Clear selection (Esc)"
+                  aria-label="Clear selection"
+                  className="p-0.5 rounded hover:bg-black/15 transition-colors cursor-pointer"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -483,7 +739,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
           className="min-w-full min-h-full flex flex-col items-center p-5 pb-12 gap-3.5"
         >
           <div className="my-auto flex flex-col items-center gap-3.5">
-          {visibleWindows.length === 0 ? (
+          {stageWindows.length === 0 && toastWindows.length === 0 ? (
             <div className="bg-[#131822]/90 border border-[#263044] rounded-xl px-5 py-4 text-center space-y-2 max-w-sm">
               <EyeOff className="w-5 h-5 text-slate-500 mx-auto" />
               <div className="text-[13px] font-medium text-slate-300">All windows are hidden</div>
@@ -492,250 +748,19 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               </p>
             </div>
           ) : (
-            visibleWindows.map((win) => {
-              const tree = windowTrees[win.id];
-              const hoveredNode =
-                hoveredObj && hoveredObj.windowId === win.id
-                  ? findNodeInTree(tree, hoveredObj.objId)
-                  : null;
-              const selectedNode =
-                selectedObj && selectedObj.windowId === win.id
-                  ? findNodeInTree(tree, selectedObj.objId)
-                  : null;
-              const allLeaves = showBounds ? collectLeafRects(tree) : [];
-              const dispW = Math.max(1, Math.round(win.width * zoom));
-              const dispH = Math.max(1, Math.round(win.height * zoom));
-              const shadeLayout = win.layouts.find((l) => l.toLowerCase().includes("shade"));
-              const normalLayout =
-                win.layouts.find((l) => l.toLowerCase().includes("normal")) || win.layouts[0];
-              const isShaded = win.layout.toLowerCase().includes("shade");
-
-              return (
-                <div key={win.id} className="flex flex-col items-start gap-1">
-                  {/* Floating Per-Window Chrome Header */}
-                  <div className="flex items-center gap-1.5 text-[11px] px-1.5 py-0.5 rounded-md bg-[#10141c]/85 border border-[#232b3c]/90 backdrop-blur-sm text-slate-300">
-                    <span className="font-semibold text-[#5ce0b8]">
-                      {summary.is_classic ? classicFriendlyName(win.container) : win.container}
-                    </span>
-                    <span className="font-mono-code text-slate-500">
-                      {win.width}×{win.height}
-                    </span>
-                    {replayLimit && replayLimit.windowId === win.id && (
-                      <span className="px-1.5 py-0 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono-code text-[10px]">
-                        Replay 0..{Math.max(0, replayLimit.maxCmds - 1)}
-                      </span>
-                    )}
-                    {win.layouts.length > 1 && shadeLayout && normalLayout && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onSetWindowLayout(win.id, isShaded ? normalLayout : shadeLayout)
-                        }
-                        className="px-1.5 py-0 rounded bg-[#1b2232] hover:bg-[#242e42] text-[10px] text-slate-300"
-                        title="Switch between Normal and Shade layout"
-                      >
-                        {isShaded ? "Normal" : "Shade"}
-                      </button>
-                    )}
-                    {win.layouts.length > 1 && !shadeLayout && (
-                      <select
-                        value={win.layout}
-                        onChange={(e) => onSetWindowLayout(win.id, e.target.value)}
-                        className="bg-[#182030] text-[10px] text-slate-200 rounded px-1 py-0 outline-none border border-[#2a3448]"
-                      >
-                        {win.layouts.map((l) => (
-                          <option key={l} value={l}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (win.is_main) {
-                          onToggleHideMain();
-                        } else {
-                          const c = summary.containers.find(
-                            (x) => x.id.toLowerCase() === win.container.toLowerCase()
-                          );
-                          if (c) onToggleContainer(c);
-                        }
-                      }}
-                      title="Hide this window"
-                      className="ml-0.5 text-slate-500 hover:text-rose-300"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-
-                  {/* Live Skin Canvas + Figma Vector Overlay */}
-                  <div
-                    style={{ width: dispW, height: dispH }}
-                    className="relative shadow-[0_14px_45px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
-                  >
-                    <canvas
-                      ref={(el) => {
-                        if (el) canvasMapRef.current.set(win.id, el);
-                        else canvasMapRef.current.delete(win.id);
-                      }}
-                      style={{ width: dispW, height: dispH }}
-                      className={`block pixelated ${
-                        spacePanning
-                          ? "cursor-grab"
-                          : effectivePick
-                            ? "cursor-crosshair"
-                            : "cursor-default"
-                      }`}
-                      onMouseDown={(e) => {
-                        if (spacePanning) return;
-                        const canvas = e.currentTarget;
-                        const pt = toSkinCoords(canvas, e.clientX, e.clientY, win);
-                        // Middle press opens context menu cleanly (additional entry point)
-                        if (e.button === 1) {
-                          e.preventDefault();
-                          openContextForHit(win, pt.x, pt.y, e.clientX, e.clientY);
-                          return;
-                        }
-                        if (e.button !== 0) return;
-                        if (effectivePick) {
-                          const hit = client.hitTest(win.id, pt.x, pt.y);
-                          onSelectObject(hit);
-                        } else {
-                          activePointerWinRef.current = win.id;
-                          client.pointerDown(win.id, pt.x, pt.y);
-                          drawAllWindows();
-                        }
-                      }}
-                      onMouseMove={(e) => {
-                        if (spacePanning || draggingPanRef.current) return;
-                        const canvas = e.currentTarget;
-                        const pt = toSkinCoords(canvas, e.clientX, e.clientY, win);
-                        if (effectivePick) {
-                          const hit = client.hitTest(win.id, pt.x, pt.y);
-                          onHoverObject(
-                            hit ? { windowId: win.id, objId: hit.node.obj_id } : null
-                          );
-                        } else if (activePointerWinRef.current === win.id) {
-                          client.pointerMove(win.id, pt.x, pt.y);
-                          drawAllWindows();
-                        } else {
-                          client.pointerHover(win.id, pt.x, pt.y);
-                        }
-                      }}
-                      onMouseUp={(e) => {
-                        if (activePointerWinRef.current === win.id && !effectivePick) {
-                          const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
-                          client.pointerUp(win.id, pt.x, pt.y);
-                          activePointerWinRef.current = null;
-                          drawAllWindows();
-                        }
-                      }}
-                      onDoubleClick={(e) => {
-                        if (effectivePick || spacePanning) return;
-                        const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
-                        client.doubleTap(win.id, pt.x, pt.y);
-                        drawAllWindows();
-                      }}
-                      onMouseLeave={() => {
-                        if (effectivePick) onHoverObject(null);
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        const pt = toSkinCoords(e.currentTarget, e.clientX, e.clientY, win);
-                        openContextForHit(win, pt.x, pt.y, e.clientX, e.clientY);
-                      }}
-                    />
-
-                    {/* Bounds Wireframe Layer */}
-                    {showBounds && (
-                      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                        {allLeaves.map((n) => (
-                          <div
-                            key={n.obj_id}
-                            style={{
-                              left: n.rect.left * zoom,
-                              top: n.rect.top * zoom,
-                              width: Math.max(1, n.rect.width * zoom),
-                              height: Math.max(1, n.rect.height * zoom),
-                            }}
-                            className="absolute border border-sky-400/35 bg-sky-400/[0.03]"
-                          />
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Draw Command Debug Highlight */}
-                    {highlightDrawRect && highlightDrawRect.windowId === win.id && (
-                      <div
-                        style={{
-                          left: highlightDrawRect.rect.left * zoom,
-                          top: highlightDrawRect.rect.top * zoom,
-                          width: Math.max(2, highlightDrawRect.rect.width * zoom),
-                          height: Math.max(2, highlightDrawRect.rect.height * zoom),
-                        }}
-                        className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/20 z-20"
-                      />
-                    )}
-
-                    {/* Hovered Element Box */}
-                    {hoveredNode && (
-                      <div
-                        style={{
-                          left: hoveredNode.rect.left * zoom,
-                          top: hoveredNode.rect.top * zoom,
-                          width: Math.max(2, hoveredNode.rect.width * zoom),
-                          height: Math.max(2, hoveredNode.rect.height * zoom),
-                        }}
-                        className="pointer-events-none absolute border border-[#4ae3b5] bg-[#4ae3b5]/15 z-20"
-                      >
-                        <div className="absolute -top-5 left-0 whitespace-nowrap bg-[#0d141c] border border-[#4ae3b5]/70 text-[#6bf0c6] text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow-lg">
-                          {hoveredNode.id || hoveredNode.tag} · {hoveredNode.rect.width}×
-                          {hoveredNode.rect.height}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Selected Element Box */}
-                    {selectedNode && (
-                      <div
-                        style={{
-                          left: selectedNode.rect.left * zoom,
-                          top: selectedNode.rect.top * zoom,
-                          width: Math.max(2, selectedNode.rect.width * zoom),
-                          height: Math.max(2, selectedNode.rect.height * zoom),
-                        }}
-                        className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 z-20"
-                      >
-                        <div className="pointer-events-auto absolute -bottom-5 left-0 inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow">
-                          <span>
-                            {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
-                            {selectedNode.rect.top} · {selectedNode.rect.width}×
-                            {selectedNode.rect.height})
-                          </span>
-                          <button
-                            type="button"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectObject(null);
-                            }}
-                            title="Clear selection (Esc)"
-                            aria-label="Clear selection"
-                            className="p-0.5 rounded hover:bg-black/15 transition-colors cursor-pointer"
-                          >
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+            stageWindows.map((win) => renderWindowCard(win, zoom, false))
           )}
           </div>
         </div>
+
+        {/* Floating Bottom-Right Toast Overlay (e.g. Winamp Modern notifier) */}
+        {toastWindows.length > 0 && (
+          <div className="pointer-events-none absolute bottom-3 right-3 z-30 flex flex-col items-end gap-2 max-w-[90%]">
+            {toastWindows.map((win) =>
+              renderWindowCard(win, compact ? 1 : Math.min(zoom, 1.5), true)
+            )}
+          </div>
+        )}
 
         {/* Subtle Floating Hint Pill in full Stage Mode */}
         {!compact && (
