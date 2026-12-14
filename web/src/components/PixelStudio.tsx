@@ -749,7 +749,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
   return (
     <div className="h-full flex flex-col bg-[#0b0e14] select-none overflow-hidden">
       {/* Top Pixel Toolbar */}
-      <div className="min-h-10 px-2.5 py-1.5 border-b border-[#222938] bg-[#11151d] flex flex-wrap items-center gap-2 shrink-0">
+      <div className="min-h-10 px-2.5 py-1.5 border-b border-[#222938] bg-[#11151d] flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto shrink-0">
         {/* Sheet selector + dimensions */}
         <select
           value={info.base_1x_path}

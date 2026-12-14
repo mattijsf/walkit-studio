@@ -152,9 +152,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const warnCount = summary.validation.filter((v) => v.severity === "warn").length;
 
   return (
-    <header className="h-11 shrink-0 bg-[#11151d] border-b border-[#222938] px-2.5 flex items-center gap-2 select-none z-30">
+    <header className="h-11 shrink-0 bg-[#11151d] border-b border-[#222938] px-1.5 sm:px-2.5 flex items-center gap-1.5 sm:gap-2 select-none z-30">
       {/* Brand + Editable Project Name */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="hidden md:flex items-center gap-2 min-w-0">
         <div
           className="w-7 h-7 rounded-lg bg-[#161e29] border border-[#2d4a5a] flex items-center justify-center shrink-0 shadow-inner"
           title="walkit-studio"
@@ -244,7 +244,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Center Mode Switcher */}
       <nav
-        className="mx-auto flex items-center bg-[#0b0e14] border border-[#222938] rounded-lg p-0.5 gap-0.5"
+        className="md:mx-auto flex items-center bg-[#0b0e14] border border-[#222938] rounded-lg p-0.5 gap-0.5 shrink-0"
         aria-label="Workspace modes"
       >
         {MODE_TABS.map((tab) => {
@@ -262,13 +262,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={() => onModeChange(tab.id)}
               title={tab.tip}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-[12px] font-medium transition-all ${
                 active
                   ? "bg-[#1a3330] text-[#5ce0b8] shadow-sm ring-1 ring-[#4ae3b5]/40"
                   : "text-slate-400 hover:text-slate-200 hover:bg-[#161c26]"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{tab.label}</span>
               {badge && (
                 <span
@@ -453,7 +453,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Right Actions */}
-      <div className="flex items-center gap-1">
+      <div className="ml-auto md:ml-0 flex items-center gap-1 shrink-0">
         {/* Command Palette Trigger */}
         <button
           type="button"
@@ -537,7 +537,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onRebuild}
           title="Compile MAKI scripts and rebuild live skin (Cmd+S)"
-          className="p-1.5 rounded-md bg-[#171c27] hover:bg-[#202736] border border-[#2a3345] text-slate-300 hover:text-[#4ae3b5] transition-colors"
+          className="hidden sm:inline-flex p-1.5 rounded-md bg-[#171c27] hover:bg-[#202736] border border-[#2a3345] text-slate-300 hover:text-[#4ae3b5] transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
@@ -547,10 +547,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onExport}
           title={`Export ${summary.export_filename}`}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1c4b41] hover:bg-[#225d50] border border-[#3aa88b] text-[#e9fff8] text-[12px] font-medium shadow-sm transition-colors"
+          className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-md bg-[#1c4b41] hover:bg-[#225d50] border border-[#3aa88b] text-[#e9fff8] text-[12px] font-medium shadow-sm transition-colors"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Export {summary.is_classic ? ".wsz" : ".wal"}</span>
+          <span className="hidden sm:inline">Export {summary.is_classic ? ".wsz" : ".wal"}</span>
         </button>
 
         {/* Reference Modal + External Docs */}
@@ -568,7 +568,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           title="Open the Walkit Skinning Workshop guide in a new tab"
-          className="flex items-center gap-1 px-2 py-1 rounded-md text-[12px] text-[#5ce0b8] hover:bg-[#172826] border border-transparent hover:border-[#2a5950] transition-colors"
+          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md text-[12px] text-[#5ce0b8] hover:bg-[#172826] border border-transparent hover:border-[#2a5950] transition-colors"
         >
           <span>Docs</span>
           <ExternalLink className="w-3 h-3" />

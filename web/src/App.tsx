@@ -8,7 +8,9 @@ import {
   PanelLeft,
   PanelRight,
   RotateCcw,
+  Smartphone,
   Upload,
+  X,
 } from "lucide-react";
 
 import { bootStudioClient, type StudioClient } from "./lib/engine";
@@ -110,11 +112,33 @@ export const App: React.FC = () => {
     maxCmds: number;
   } | null>(null);
 
-  // Collapsible resizable panels
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  // Responsive viewport detection + collapsible resizable panels
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 768
+  );
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
+  const [leftOpen, setLeftOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 768
+  );
+  const [rightOpen, setRightOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 1024
+  );
   const [leftWidth, setLeftWidth] = useState(252);
   const [rightWidth, setRightWidth] = useState(332);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      if (e.matches) {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   // Modals
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -479,8 +503,12 @@ export const App: React.FC = () => {
         setCodeJumpLine(line ?? null);
         setMode("code");
       }
+      if (isMobile) {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
     },
-    [summary]
+    [summary, isMobile]
   );
 
   // Upload or drop files (archive OR individual assets)
@@ -723,12 +751,49 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* 3-Column Resizable Workbench */}
+      {/* Compact dismissible mobile notice */}
+      {isMobile && !mobileNoticeDismissed && (
+        <div className="px-2.5 py-1 bg-amber-500/10 border-b border-amber-500/25 flex items-center gap-2 text-[11px] text-amber-200 shrink-0">
+          <Smartphone className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span className="flex-1 leading-tight">
+            Mobile view: best on desktop. Tap <strong>Files</strong> or{" "}
+            <strong>{mode === "stage" ? "Inspector" : "Preview"}</strong> below to open panels.
+          </span>
+          <button
+            type="button"
+            onClick={() => setMobileNoticeDismissed(true)}
+            aria-label="Dismiss mobile notice"
+            className="p-0.5 rounded hover:bg-amber-500/20 text-amber-300 shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 3-Column Resizable Workbench (slide-over drawers on mobile) */}
       <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {/* Tap-to-close backdrop for mobile slide-over drawers */}
+        {isMobile && (leftOpen || rightOpen) && (
+          <div
+            onClick={() => {
+              setLeftOpen(false);
+              setRightOpen(false);
+            }}
+            className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[1px]"
+          />
+        )}
+
         {/* Left Sidebar: Files & Layers */}
         {leftOpen && (
           <>
-            <div style={{ width: leftWidth }} className="shrink-0 h-full overflow-hidden">
+            <div
+              style={isMobile ? undefined : { width: leftWidth }}
+              className={
+                isMobile
+                  ? "absolute inset-y-0 left-0 z-30 w-[86vw] max-w-[320px] shadow-2xl overflow-hidden"
+                  : "shrink-0 h-full overflow-hidden"
+              }
+            >
               <FileExplorer
                 client={client}
                 summary={summary}
@@ -741,6 +806,7 @@ export const App: React.FC = () => {
                   setActivePaintZoneId(zoneId);
                   setActivePaintLockZone(!!lockZone);
                   setMode("paint");
+                  if (isMobile) setLeftOpen(false);
                 }}
                 onCreateFile={(path) => {
                   try {
@@ -799,15 +865,18 @@ export const App: React.FC = () => {
                   const detail = client.inspectObject(windowId, objId);
                   setInspection(detail);
                   if (mode !== "stage") setMode("stage");
+                  if (isMobile) setLeftOpen(false);
                 }}
                 onHoverLayer={setHoveredObj}
               />
             </div>
-            <div
-              onMouseDown={startLeftResize}
-              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
-              title="Drag to resize sidebar"
-            />
+            {!isMobile && (
+              <div
+                onMouseDown={startLeftResize}
+                className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
+                title="Drag to resize sidebar"
+              />
+            )}
           </>
         )}
 
@@ -964,12 +1033,21 @@ export const App: React.FC = () => {
         {/* Right Sidebar: Inspector (in Stage) OR Docked Live Preview (in Paint/Code/Debug) */}
         {rightOpen && (
           <>
+            {!isMobile && (
+              <div
+                onMouseDown={startRightResize}
+                className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
+                title="Drag to resize right panel"
+              />
+            )}
             <div
-              onMouseDown={startRightResize}
-              className="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#4ae3b5]/40 transition-colors"
-              title="Drag to resize right panel"
-            />
-            <div style={{ width: rightWidth }} className="shrink-0 h-full overflow-hidden">
+              style={isMobile ? undefined : { width: rightWidth }}
+              className={
+                isMobile
+                  ? "absolute inset-y-0 right-0 z-30 w-[88vw] max-w-[340px] shadow-2xl overflow-hidden"
+                  : "shrink-0 h-full overflow-hidden"
+              }
+            >
               {mode === "stage" ? (
                 <InspectorPanel
                   summary={summary}
@@ -982,6 +1060,7 @@ export const App: React.FC = () => {
                     setHoveredObj(null);
                     setPickMode(false);
                     setMode("paint");
+                    if (isMobile) setRightOpen(false);
                   }}
                   onJumpToCode={(file, line) => openFile(file, line)}
                   onLiveSetParam={(objId, key, value) => {
@@ -1082,18 +1161,24 @@ export const App: React.FC = () => {
       </div>
 
       {/* Bottom Status Bar */}
-      <footer className="h-6 px-2.5 bg-[#10141c] border-t border-[#222938] flex items-center gap-3 text-[11px] text-slate-400 select-none shrink-0">
+      <footer className="h-8 sm:h-6 px-2.5 bg-[#10141c] border-t border-[#222938] flex items-center gap-2.5 sm:gap-3 text-[11px] text-slate-400 select-none shrink-0">
         <button
           type="button"
-          onClick={() => setLeftOpen((v) => !v)}
+          onClick={() => {
+            setLeftOpen((v) => {
+              const next = !v;
+              if (next && isMobile) setRightOpen(false);
+              return next;
+            });
+          }}
           title={leftOpen ? "Collapse Files & Layers panel" : "Show Files & Layers panel"}
           className={`flex items-center gap-1 hover:text-white ${leftOpen ? "text-[#5ce0b8]" : ""}`}
         >
           <PanelLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Files</span>
+          <span>Files</span>
         </button>
 
-        <span className="font-mono-code text-slate-500">
+        <span className="font-mono-code text-slate-500 hidden sm:inline">
           {summary.file_count} files · {summary.script_count} scripts
         </span>
 
@@ -1150,7 +1235,13 @@ export const App: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setRightOpen((v) => !v)}
+            onClick={() => {
+              setRightOpen((v) => {
+                const next = !v;
+                if (next && isMobile) setLeftOpen(false);
+                return next;
+              });
+            }}
             title={
               rightOpen
                 ? mode === "stage"
@@ -1162,7 +1253,7 @@ export const App: React.FC = () => {
             }
             className={`flex items-center gap-1 hover:text-white ${rightOpen ? "text-[#5ce0b8]" : ""}`}
           >
-            <span className="hidden sm:inline">
+            <span>
               {mode === "stage" ? "Inspector" : "Preview"}
             </span>
             <PanelRight className="w-3.5 h-3.5" />

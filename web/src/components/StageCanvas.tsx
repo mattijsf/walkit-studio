@@ -132,7 +132,11 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   frameVersion,
   compact = false,
 }) => {
-  const [zoom, setZoom] = useState(compact ? 1 : summary.is_classic ? 1.5 : 2);
+  const [zoom, setZoom] = useState(() => {
+    if (compact) return 1;
+    if (typeof window !== "undefined" && window.innerWidth < 768) return 1;
+    return summary.is_classic ? 1.5 : 2;
+  });
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [backdrop, setBackdrop] = useState<StageBackdrop>("dots");
   const [spacePanning, setSpacePanning] = useState(false);
@@ -266,7 +270,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       onClick={() => ctxMenu && setCtxMenu(null)}
     >
       {/* Stage Top Control Bar */}
-      <div className="min-h-9 px-2 py-1 border-b border-[#222938] bg-[#11151d] flex flex-wrap items-center gap-1.5 shrink-0">
+      <div className="min-h-9 px-2 py-1 border-b border-[#222938] bg-[#11151d] flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto shrink-0">
         {/* Interact vs Pick Mode */}
         <div className="flex items-center bg-[#0b0e14] border border-[#222a3a] rounded-md p-0.5 gap-0.5">
           <button
@@ -735,7 +739,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
 
         {/* Subtle Floating Hint Pill in full Stage Mode */}
         {!compact && (
-          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 bg-[#10141d]/85 border border-[#232b3c] rounded-lg px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-sm">
+          <div className="pointer-events-none hidden md:flex absolute bottom-3 left-3 items-center gap-2 bg-[#10141d]/85 border border-[#232b3c] rounded-lg px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-sm">
             <Hand className="w-3 h-3 text-slate-500" />
             <span>Space+Drag to pan</span>
             <span className="text-slate-600">·</span>
