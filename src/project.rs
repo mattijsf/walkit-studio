@@ -3,7 +3,7 @@
 //! Multi-file `.wal` project model, starter templates, ZIP import/export,
 //! seamless `@2x` / `1×` density asset helpers, and skin validator.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Cursor, Read, Write};
 
 use image::ImageFormat;
@@ -32,9 +32,28 @@ pub struct ValidationIssue {
 pub struct SkinProject {
     pub name: String,
     pub files: BTreeMap<String, Vec<u8>>,
+    /// Lowercase paths of `.m` source scripts authored or modified by the user in Studio.
+    /// Only these (or `.m` files with no companion `.maki`) override precompiled `.maki` files.
+    pub edited_sources: BTreeSet<String>,
 }
 
 impl SkinProject {
+    /// Marks a `.m` script path as user-edited so its compiled bytecode overrides any shipped `.maki`.
+    pub fn mark_source_edited(&mut self, path: &str) {
+        if path.to_ascii_lowercase().ends_with(".m") {
+            self.edited_sources.insert(path.to_ascii_lowercase());
+        }
+    }
+
+    fn has_companion_maki(&self, m_path: &str) -> bool {
+        let maki_lc = format!("{}.maki", &m_path[..m_path.len() - 2]).to_ascii_lowercase();
+        self.files.keys().any(|k| k.to_ascii_lowercase() == maki_lc)
+    }
+
+    fn should_compile_m_source(&self, m_path: &str) -> bool {
+        self.edited_sources.contains(&m_path.to_ascii_lowercase())
+            || !self.has_companion_maki(m_path)
+    }
     /// True when the project is a Winamp Classic `.wsz` skin (`main.bmp` without `skin.xml`).
     pub fn is_classic(&self) -> bool {
         let has_xml = self
@@ -60,21 +79,32 @@ impl SkinProject {
         }
     }
 
-    /// Builds `MemoryFiles` ready for `walkit::SkinRuntime`, compiling any `.m` scripts to `.maki`.
+    /// Builds `MemoryFiles` ready for `walkit::SkinRuntime`, compiling user-edited `.m` scripts
+    /// (and standalone `.m` scripts without a companion `.maki`) so preview matches export.
     pub fn build_runtime_files(&self) -> Result<(MemoryFiles, BTreeMap<String, Vec<u8>>), String> {
         let mut compiled_scripts = BTreeMap::new();
         let mut mem = MemoryFiles::new();
+        // Pass 1: load all non-.m files (including shipped precompiled .maki files).
         for (path, bytes) in &self.files {
-            if path.to_ascii_lowercase().ends_with(".m") {
-                let src = std::str::from_utf8(bytes)
-                    .map_err(|e| format!("{path}: invalid UTF-8 ({e})"))?;
-                let bin = compile_maki(src).map_err(|e| format!("{path}: {e}"))?;
-                let maki_path = format!("{}.maki", &path[..path.len() - 2]);
-                compiled_scripts.insert(maki_path.clone(), bin.clone());
-                mem.insert(&maki_path, bin);
-            } else {
+            if !path.to_ascii_lowercase().ends_with(".m") {
                 mem.insert(path, bytes.clone());
             }
+        }
+        // Pass 2: compile authoritative .m scripts AFTER non-.m files so compiled bytecode
+        // reliably overrides any stale companion .maki in the runtime preview.
+        for (path, bytes) in &self.files {
+            if !path.to_ascii_lowercase().ends_with(".m") {
+                continue;
+            }
+            if !self.should_compile_m_source(path) {
+                continue;
+            }
+            let src =
+                std::str::from_utf8(bytes).map_err(|e| format!("{path}: invalid UTF-8 ({e})"))?;
+            let bin = compile_maki(src).map_err(|e| format!("{path}: {e}"))?;
+            let maki_path = format!("{}.maki", &path[..path.len() - 2]);
+            compiled_scripts.insert(maki_path.clone(), bin.clone());
+            mem.insert(&maki_path, bin);
         }
         Ok((mem, compiled_scripts))
     }
@@ -82,19 +112,31 @@ impl SkinProject {
     /// Exports a Winamp 5-compatible `.wal` archive (with compiled `.maki` bytecode and guaranteed `1×` fallbacks).
     pub fn export_wal(&self) -> Result<Vec<u8>, String> {
         let mut out_files = self.files.clone();
-        // Compile .m scripts -> .maki
+        // Compile authoritative .m scripts -> .maki (matching build_runtime_files exactly)
         let m_paths: Vec<String> = out_files
             .keys()
             .filter(|k| k.to_ascii_lowercase().ends_with(".m"))
             .cloned()
             .collect();
         for mp in m_paths {
+            if !self.should_compile_m_source(&mp) {
+                continue;
+            }
             let bytes = out_files.get(&mp).unwrap();
             let src =
                 std::str::from_utf8(bytes).map_err(|e| format!("{mp}: invalid UTF-8 ({e})"))?;
             let bin = compile_maki(src).map_err(|e| format!("{mp}: {e}"))?;
             let maki_path = format!("{}.maki", &mp[..mp.len() - 2]);
-            out_files.insert(maki_path, bin);
+            // Replace any case-variant companion .maki key in-place
+            let existing_key = out_files
+                .keys()
+                .find(|k| k.eq_ignore_ascii_case(&maki_path))
+                .cloned();
+            if let Some(old_k) = existing_key {
+                out_files.insert(old_k, bin);
+            } else {
+                out_files.insert(maki_path, bin);
+            }
         }
 
         // Guarantee every @2x image has a 1x fallback so Winamp 5 never misses a bitmap
@@ -142,7 +184,31 @@ impl SkinProject {
         let mut buf = Cursor::new(Vec::new());
         let mut zip = ZipWriter::new(&mut buf);
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-        for (path, bytes) in &self.files {
+        let mut snapshot = self.files.clone();
+        // Persist compiled bytecode for user-edited .m files so reloading a session preserves them
+        for mp_lc in &self.edited_sources {
+            if let Some((actual_m, bytes)) = self
+                .files
+                .iter()
+                .find(|(k, _)| k.to_ascii_lowercase() == *mp_lc)
+            {
+                if let Ok(src) = std::str::from_utf8(bytes) {
+                    if let Ok(bin) = compile_maki(src) {
+                        let maki_path = format!("{}.maki", &actual_m[..actual_m.len() - 2]);
+                        let existing_key = snapshot
+                            .keys()
+                            .find(|k| k.eq_ignore_ascii_case(&maki_path))
+                            .cloned();
+                        if let Some(old_k) = existing_key {
+                            snapshot.insert(old_k, bin);
+                        } else {
+                            snapshot.insert(maki_path, bin);
+                        }
+                    }
+                }
+            }
+        }
+        for (path, bytes) in &snapshot {
             zip.start_file(path, opts)
                 .map_err(|e| format!("session zip start {path}: {e}"))?;
             zip.write_all(bytes)
@@ -263,6 +329,7 @@ impl SkinProject {
         Ok(Self {
             name: name.to_string(),
             files,
+            edited_sources: BTreeSet::new(),
         })
     }
 
@@ -890,9 +957,12 @@ fn scan_xml_tags(src: &str) -> Vec<(usize, String, Vec<(String, String)>)> {
             i += 1;
             continue;
         }
-        if src[i..].starts_with("<!--") {
-            let end = src[i..].find("-->").map_or(src.len(), |e| i + e + 3);
-            line += src[i..end].bytes().filter(|&b| b == b'\n').count();
+        if bytes[i..].starts_with(b"<!--") {
+            let end = bytes[i..]
+                .windows(3)
+                .position(|w| w == b"-->")
+                .map_or(bytes.len(), |e| i + e + 3);
+            line += bytes[i..end].iter().filter(|&&b| b == b'\n').count();
             i = end;
             continue;
         }
@@ -2677,6 +2747,7 @@ System.onStop() {
     SkinProject {
         name: "studio-starter.wal".into(),
         files,
+        edited_sources: BTreeSet::new(),
     }
 }
 
@@ -2760,6 +2831,7 @@ slideBtn.onLeftClick() {
     SkinProject {
         name: "animated-drawer.wal".into(),
         files,
+        edited_sources: BTreeSet::new(),
     }
 }
 
@@ -2793,6 +2865,7 @@ fn make_minimal_template() -> SkinProject {
     SkinProject {
         name: "minimal-hello.wal".into(),
         files,
+        edited_sources: BTreeSet::new(),
     }
 }
 
@@ -2893,6 +2966,7 @@ fn make_blank_classic_template() -> SkinProject {
     SkinProject {
         name: "blank-classic.wsz".into(),
         files,
+        edited_sources: BTreeSet::new(),
     }
 }
 
@@ -3037,5 +3111,6 @@ System.onScriptLoaded() {
     SkinProject {
         name: "blank-modern.wal".into(),
         files,
+        edited_sources: BTreeSet::new(),
     }
 }

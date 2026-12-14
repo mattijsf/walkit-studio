@@ -128,9 +128,12 @@ fn index_xml_file(
             i += 1;
             continue;
         }
-        if src[i..].starts_with("<!--") {
-            let end = src[i..].find("-->").map_or(src.len(), |e| i + e + 3);
-            line += src[i..end].bytes().filter(|&b| b == b'\n').count();
+        if bytes[i..].starts_with(b"<!--") {
+            let end = bytes[i..]
+                .windows(3)
+                .position(|w| w == b"-->")
+                .map_or(bytes.len(), |e| i + e + 3);
+            line += bytes[i..end].iter().filter(|&&b| b == b'\n').count();
             i = end;
             continue;
         }
@@ -1117,5 +1120,29 @@ mod tests {
             compute_enter_indent("  if (x == 1) {", 15, false, true),
             "    "
         );
+    }
+
+    #[test]
+    fn xml_with_utf8_bom_and_non_ascii_does_not_panic() {
+        let mut proj = load_template("minimal");
+        let bom_xml = "\u{FEFF}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+            <!-- © 2026 Winamp™ café 日本語 -->\n\
+            <WinampAbstractionLayer version=\"1.3\">\n\
+              <elements>\n\
+                <bitmap id=\"bg.café\" file=\"img/bg.png\" />\n\
+              </elements>\n\
+              <container id=\"main\" name=\"Main ©\">\n\
+                <layout id=\"normal\" w=\"200\" h=\"100\">\n\
+                  <text id=\"title\" default=\"Café © 100%\" />\n\
+                </layout>\n\
+              </container>\n\
+            </WinampAbstractionLayer>\n";
+        proj.files
+            .insert("skin.xml".into(), bom_xml.as_bytes().to_vec());
+        let ctx = ProjectContext::build(&proj, None, None);
+        assert!(ctx.bitmaps.iter().any(|b| b.id == "bg.café"));
+        assert!(ctx.objects.iter().any(|o| o.id == "title"));
+        // Validate scanner must not panic on UTF-8 BOM / non-ASCII either
+        let _issues = proj.validate();
     }
 }

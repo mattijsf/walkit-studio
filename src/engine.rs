@@ -331,6 +331,7 @@ pub struct Slice9GenDto {
 struct ProjectHistoryEntry {
     label: String,
     files: std::collections::BTreeMap<String, Vec<u8>>,
+    edited_sources: std::collections::BTreeSet<String>,
     active_color_theme: Option<String>,
 }
 
@@ -426,6 +427,7 @@ impl StudioCore {
         ProjectHistoryEntry {
             label: label.into(),
             files: self.project.files.clone(),
+            edited_sources: self.project.edited_sources.clone(),
             active_color_theme: self
                 .runtime
                 .as_ref()
@@ -459,6 +461,7 @@ impl StudioCore {
         let current = self.snapshot_project_state(label.clone());
         self.project_redo.push(current);
         self.project.files = entry.files;
+        self.project.edited_sources = entry.edited_sources;
         self.project_ctx_dirty = true;
         let mut summary = self.rebuild();
         if let Some(theme) = entry.active_color_theme.as_deref() {
@@ -475,6 +478,7 @@ impl StudioCore {
         let current = self.snapshot_project_state(label.clone());
         self.project_undo.push(current);
         self.project.files = entry.files;
+        self.project.edited_sources = entry.edited_sources;
         self.project_ctx_dirty = true;
         let mut summary = self.rebuild();
         if let Some(theme) = entry.active_color_theme.as_deref() {
@@ -803,9 +807,14 @@ impl StudioCore {
     }
 
     pub fn write_text(&mut self, path: &str, text: &str, rebuild: bool) -> ProjectSummaryDto {
+        let new_bytes = text.as_bytes();
+        let changed = self.project.files.get(path).map(Vec::as_slice) != Some(new_bytes);
         self.project
             .files
-            .insert(path.to_string(), text.as_bytes().to_vec());
+            .insert(path.to_string(), new_bytes.to_vec());
+        if changed {
+            self.project.mark_source_edited(path);
+        }
         self.project_ctx_dirty = true;
         if rebuild {
             self.rebuild()
@@ -825,6 +834,7 @@ impl StudioCore {
         self.push_project_undo(format!("Create {clean}"));
         let starter = starter_content_for_path(clean);
         self.project.files.insert(clean.to_string(), starter);
+        self.project.mark_source_edited(clean);
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
     }
@@ -848,6 +858,13 @@ impl StudioCore {
     ) -> Result<ProjectSummaryDto, String> {
         let snap = self.snapshot_project_state(format!("Rename {old_path} -> {new_path}"));
         self.project.rename_file(old_path, new_path)?;
+        if self
+            .project
+            .edited_sources
+            .remove(&old_path.to_ascii_lowercase())
+        {
+            self.project.mark_source_edited(new_path);
+        }
         self.push_project_undo_entry(snap);
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
@@ -856,6 +873,9 @@ impl StudioCore {
     pub fn delete_file(&mut self, path: &str, include_hi_dpi: bool) -> ProjectSummaryDto {
         let snap = self.snapshot_project_state(format!("Delete {path}"));
         if self.project.delete_file(path, include_hi_dpi) {
+            self.project
+                .edited_sources
+                .remove(&path.to_ascii_lowercase());
             self.push_project_undo_entry(snap);
         }
         self.project_ctx_dirty = true;
@@ -3052,5 +3072,77 @@ mod tests {
             .render_window_rgba(wid_restored, 1)
             .expect("restored render");
         assert_eq!(base_rgba, restored_rgba);
+    }
+
+    #[test]
+    fn shipped_uncompilable_m_keeps_maki_while_edited_m_overrides_preview_and_export() {
+        let mut core = StudioCore::new();
+        core.load_template("walkit_modern");
+
+        // 1. Add an uncompilable shipped `.m` next to shipped `scripts/eq.maki` (not user-edited)
+        let orig_maki = core
+            .project
+            .files
+            .get("scripts/eq.maki")
+            .expect("shipped eq.maki")
+            .clone();
+        core.project.files.insert(
+            "scripts/eq.m".into(),
+            b"class UncompilableMcExeOnlySyntax { @@@ }".to_vec(),
+        );
+        let summary = core.rebuild();
+        assert!(
+            summary.build_error.is_none(),
+            "Shipped unedited .m with companion .maki must not break loading: {:?}",
+            summary.build_error
+        );
+        let exported = core.export_archive().expect("export with shipped .maki");
+        assert!(!exported.is_empty());
+
+        // 2. Now extract and edit `scripts/eq.m` -> BOTH preview and export must use compiled `.m`!
+        core.load_template("walkit_modern");
+        let (m_path, _) = core
+            .extract_maki_source("scripts/eq.maki")
+            .expect("extract eq.m");
+        assert_eq!(m_path, "scripts/eq.m");
+        let extracted = core.read_text(&m_path).expect("read extracted");
+        // Modify constant `127` -> `100` so compiled bytecode differs from shipped `orig_maki`
+        let edited = extracted.replace("func_1(127);", "func_1(100);");
+        assert_ne!(edited, extracted);
+        let summary2 = core.write_text(&m_path, &edited, true);
+        assert!(
+            summary2.build_error.is_none(),
+            "Edited decompiled .m should compile cleanly: {:?}",
+            summary2.build_error
+        );
+
+        let (mem, compiled) = core
+            .project
+            .build_runtime_files()
+            .expect("build runtime files");
+        let compiled_bin = compiled
+            .get("scripts/eq.maki")
+            .expect("edited .m must be compiled");
+        assert_ne!(
+            compiled_bin.as_slice(),
+            orig_maki.as_slice(),
+            "Compiled bytecode must differ from shipped .maki"
+        );
+        let runtime_bytes = walkit::files::SkinFiles::read(&mem, "scripts/eq.maki")
+            .expect("runtime must have scripts/eq.maki");
+        assert_eq!(
+            &*runtime_bytes,
+            compiled_bin.as_slice(),
+            "Preview runtime must run newly compiled .maki, not stale shipped .maki"
+        );
+
+        // Exported archive must contain the exact same newly compiled bytecode
+        let wal_bytes = core.export_archive().expect("export edited .wal");
+        let reimported = SkinProject::import_wal("out.wal", &wal_bytes).expect("reimport");
+        assert_eq!(
+            reimported.files.get("scripts/eq.maki").map(Vec::as_slice),
+            Some(compiled_bin.as_slice()),
+            "Exported .wal must match live preview bytecode"
+        );
     }
 }
