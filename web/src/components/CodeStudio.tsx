@@ -987,7 +987,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
     <div className="h-full flex flex-col bg-[#0c0f15] overflow-hidden">
       {/* Multi-tab Bar + Actions */}
       <div className="h-9 bg-[#11151d] border-b border-[#222938] flex items-center gap-1 px-1.5 shrink-0">
-        <div className="flex-1 flex items-center gap-1 overflow-x-auto min-w-0">
+        <div className="flex-1 flex items-center gap-1 overflow-x-auto min-w-0 py-0.5">
           {openTabs.map((tabPath) => {
             const active = tabPath === activePath;
             const dirty = !!dirtyMap[tabPath];
@@ -997,10 +997,10 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
                 key={tabPath}
                 onClick={() => onSelectTab(tabPath)}
                 title={tabPath}
-                className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-mono-code cursor-pointer shrink-0 transition-colors ${
+                className={`group flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[12px] font-mono-code cursor-pointer shrink-0 border transition-colors ${
                   active
-                    ? "bg-[#1a2433] text-[#6bf0c6] ring-1 ring-[#4ae3b5]/30"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-[#171d29]"
+                    ? "bg-[#1a2433] text-[#6bf0c6] border-[#4ae3b5]/35"
+                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#171d29]"
                 }`}
               >
                 <span>{shortName}</span>
