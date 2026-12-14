@@ -121,6 +121,12 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   const [collapsedNodes, setCollapsedNodes] = useState<Record<string, boolean>>({});
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; file: FileEntry } | null>(null);
 
+  // Clear cached Modern sprite zones when switching to another skin/template
+  useEffect(() => {
+    setModernZonesCache({});
+    setExpandedSprites({});
+  }, [summary.name, summary.is_classic]);
+
   useEffect(() => {
     setModernZonesCache({});
     setExpandedSprites({});

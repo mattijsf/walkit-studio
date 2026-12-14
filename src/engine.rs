@@ -3351,4 +3351,27 @@ mod tests {
             .expect("hit_test should return top candidate");
         assert_eq!(top_insp.node.obj_id, hits[0].obj_id);
     }
+
+    #[test]
+    fn drawer_template_only_contains_its_own_button_sprites() {
+        let mut core = StudioCore::new();
+        core.load_template("starter_2x");
+        let drawer = core.load_template("drawer_maki");
+        let base_images: Vec<&str> = drawer
+            .files
+            .iter()
+            .filter(|f| f.kind == "image" && !f.is_hi_dpi)
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(
+            base_images,
+            vec![
+                "images/btn-down.png",
+                "images/btn-hover.png",
+                "images/btn-normal.png",
+            ],
+            "drawer_maki should not include unused starter sprites"
+        );
+        assert!(drawer.build_error.is_none());
+    }
 }

@@ -2580,6 +2580,25 @@ fn add_density_pair(files: &mut BTreeMap<String, Vec<u8>>, base_path: &str, hi: 
     }
 }
 
+fn build_generic_button_sprites_2x(files: &mut BTreeMap<String, Vec<u8>>) {
+    let hi = [58, 65, 76, 255];
+    let lo = [14, 16, 20, 255];
+    let btn = [46, 51, 60, 255];
+    let btn_h = [60, 68, 80, 255];
+    let btn_d = [24, 27, 32, 255];
+
+    // Generic buttons (48x40 @2x -> 24x20 1x)
+    for (name, f, h, l) in [
+        ("images/btn-normal.png", btn, hi, lo),
+        ("images/btn-hover.png", btn_h, [84, 94, 108, 255], lo),
+        ("images/btn-down.png", btn_d, lo, hi),
+    ] {
+        let mut b = PxBuf::new(48, 40, f);
+        b.bevel(0, 0, 48, 40, f, h, l);
+        add_density_pair(files, name, &b);
+    }
+}
+
 fn build_starter_sprites_2x() -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     let bg = [30, 33, 38, 255];
@@ -2599,16 +2618,7 @@ fn build_starter_sprites_2x() -> BTreeMap<String, Vec<u8>> {
     panel.bevel(2, 2, 44, 44, bg, [42, 47, 55, 255], [22, 25, 30, 255]);
     add_density_pair(&mut files, "images/panel.png", &panel);
 
-    // Generic buttons (48x40 @2x -> 24x20 1x)
-    for (name, f, h, l) in [
-        ("images/btn-normal.png", btn, hi, lo),
-        ("images/btn-hover.png", btn_h, [84, 94, 108, 255], lo),
-        ("images/btn-down.png", btn_d, lo, hi),
-    ] {
-        let mut b = PxBuf::new(48, 40, f);
-        b.bevel(0, 0, 48, 40, f, h, l);
-        add_density_pair(&mut files, name, &b);
-    }
+    build_generic_button_sprites_2x(&mut files);
 
     // Transport buttons drawn natively at @2x (48x40) for crisp vector-like edges!
     let make_transport = |kind: &str, f: [u8; 4], h: [u8; 4], l: [u8; 4], col: [u8; 4]| -> PxBuf {
@@ -2875,7 +2885,8 @@ System.onStop() {
 }
 
 fn make_drawer_template() -> SkinProject {
-    let mut files = build_starter_sprites_2x();
+    let mut files = BTreeMap::new();
+    build_generic_button_sprites_2x(&mut files);
     files.insert(
         "skin.xml".into(),
         br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

@@ -355,6 +355,7 @@ export const App: React.FC = () => {
         setInspection(null);
         setHoveredObj(null);
         setHideMain(false);
+        setProjectRev((r) => r + 1);
       }
       scheduleSessionSave(300);
     },
