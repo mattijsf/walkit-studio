@@ -1460,7 +1460,10 @@ impl SkinProject {
 
         if !replaced {
             let lower = out.to_ascii_lowercase();
-            if let Some(pos) = lower.rfind("</winampabstractionlayer>") {
+            if let Some(pos) = lower
+                .rfind("</winampabstractionlayer>")
+                .or_else(|| lower.rfind("</wasabixml>"))
+            {
                 out.insert_str(pos, &block);
             } else {
                 out.push_str(&block);
@@ -1469,6 +1472,61 @@ impl SkinProject {
 
         self.files.insert(target_file.clone(), out.into_bytes());
         Ok(target_file)
+    }
+
+    /// Adds `gammagroup="<group_id>"` to any `<bitmap ...>` tags lacking a `gammagroup` attribute.
+    /// Returns the number of `<bitmap>` tags updated.
+    pub fn assign_default_gamma_group(&mut self, group_id: &str) -> usize {
+        let mut updated = 0usize;
+        let paths: Vec<String> = self
+            .files
+            .keys()
+            .filter(|k| k.to_ascii_lowercase().ends_with(".xml"))
+            .cloned()
+            .collect();
+        for path in paths {
+            let Some(bytes) = self.files.get(&path) else {
+                continue;
+            };
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+            let mut changed = false;
+            let mut out = String::with_capacity(text.len() + 256);
+            for line in text.lines() {
+                let lc = line.to_ascii_lowercase();
+                if lc.contains("<bitmap ")
+                    && !lc.contains("gammagroup=")
+                    && !lc.trim_start().starts_with("<!--")
+                {
+                    if let Some(pos) = line.rfind("/>") {
+                        let before = line[..pos].trim_end();
+                        out.push_str(before);
+                        out.push_str(&format!(" gammagroup=\"{group_id}\" />"));
+                        out.push_str(&line[pos + 2..]);
+                        out.push('\n');
+                        updated += 1;
+                        changed = true;
+                        continue;
+                    } else if let Some(pos) = line.rfind('>') {
+                        let before = line[..pos].trim_end();
+                        out.push_str(before);
+                        out.push_str(&format!(" gammagroup=\"{group_id}\">"));
+                        out.push_str(&line[pos + 1..]);
+                        out.push('\n');
+                        updated += 1;
+                        changed = true;
+                        continue;
+                    }
+                }
+                out.push_str(line);
+                out.push('\n');
+            }
+            if changed {
+                self.files.insert(path, out.into_bytes());
+            }
+        }
+        updated
     }
 }
 

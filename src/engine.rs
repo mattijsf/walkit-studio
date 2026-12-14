@@ -355,6 +355,7 @@ pub struct StudioCore {
     live_dirty: bool,
     project_undo: Vec<ProjectHistoryEntry>,
     project_redo: Vec<ProjectHistoryEntry>,
+    gamma_preview_saved_theme: Option<Option<String>>,
 }
 
 impl Default for StudioCore {
@@ -387,6 +388,7 @@ impl StudioCore {
             live_dirty: true,
             project_undo: Vec::new(),
             project_redo: Vec::new(),
+            gamma_preview_saved_theme: None,
         };
         core.rebuild();
         core
@@ -513,6 +515,7 @@ impl StudioCore {
 
     pub fn rebuild(&mut self) -> ProjectSummaryDto {
         self.build_error = None;
+        self.gamma_preview_saved_theme = None;
         self.validation_cache = self.project.validate();
         self.project_ctx_dirty = true;
         self.ensure_project_ctx();
@@ -1680,11 +1683,168 @@ impl StudioCore {
         let snap = self.snapshot_project_state(format!("Save theme '{theme_id}'"));
         self.project.upsert_gamma_set(theme_id, &tuples)?;
         self.push_project_undo_entry(snap);
+        self.gamma_preview_saved_theme = None;
         let summary = self.rebuild();
         // Activate the saved theme immediately so the user sees it live!
         Ok(self
             .select_color_theme(theme_id)
             .into_with_fallback(summary))
+    }
+
+    /// Rebuilds the live runtime temporarily with unsaved `<gammaset>` values, reusing
+    /// decoded `StudioAssets` pictures and fonts for fast real-time slider preview.
+    pub fn preview_gamma_set(&mut self, groups: &[GammaGroupDto]) -> Result<(), String> {
+        if self.project.is_classic() {
+            return Ok(());
+        }
+        if self.gamma_preview_saved_theme.is_none() {
+            let prev = self
+                .runtime
+                .as_ref()
+                .and_then(|rt| rt.color_theme().map(str::to_string));
+            self.gamma_preview_saved_theme = Some(prev);
+        }
+        let open_layouts: Vec<(String, Option<String>)> = self
+            .runtime
+            .as_ref()
+            .map(|rt| {
+                rt.inspect_containers()
+                    .into_iter()
+                    .filter(|c| c.visible)
+                    .map(|c| (c.id, c.active_layout))
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let tuples = groups
+            .iter()
+            .map(|g| (g.id.clone(), g.red, g.green, g.blue, g.gray))
+            .collect::<Vec<_>>();
+        let mut tmp = self.project.clone();
+        tmp.upsert_gamma_set("__studio_live_preview__", &tuples)?;
+        let (mem_files, _compiled) = tmp.build_runtime_files()?;
+        let host_files = mem_files.clone();
+
+        let assets = if let Some(existing) = self.assets.as_ref() {
+            existing.borrow_mut().set_files(Box::new(host_files));
+            Rc::clone(existing)
+        } else {
+            Rc::new(RefCell::new(StudioAssets::new(Box::new(host_files))))
+        };
+        let host = StudioHost {
+            assets: Rc::clone(&assets),
+            logs: Rc::clone(&self.logs),
+        };
+        let player = StudioPlayer {
+            state: Rc::clone(&self.player_state),
+            logs: Rc::clone(&self.logs),
+        };
+        let clock = Rc::clone(&self.clock_ms);
+        clock.set(self.elapsed_ms);
+        let mut rt = SkinRuntime::new(
+            Box::new(mem_files),
+            Box::new(host),
+            Box::new(player),
+            SkinSetup {
+                skin_name: self.project.name.clone(),
+                ..SkinSetup::default()
+            },
+            Rc::new(move || clock.get()),
+        );
+        let mut pres = rt.presentation();
+        pres.viewport = (900, 700);
+        pres.free_windows = true;
+        rt.set_presentation(&pres);
+        rt.load();
+        rt.set_app_active(true);
+        for (cid, layout_opt) in &open_layouts {
+            rt.open_window(cid);
+            if let Some(layout) = layout_opt.as_deref() {
+                let target = rt.window_ids().into_iter().find_map(|wid| {
+                    let info = rt.window_info(wid);
+                    if info.container.eq_ignore_ascii_case(cid) {
+                        Some((wid, info.layout))
+                    } else {
+                        None
+                    }
+                });
+                if let Some((wid, cur_layout)) = target {
+                    if !layout.is_empty() && !cur_layout.eq_ignore_ascii_case(layout) {
+                        rt.set_window_layout(wid, layout);
+                    }
+                }
+            }
+        }
+        rt.select_color_theme("__studio_live_preview__");
+        let _ = rt.tick();
+
+        self.assets = Some(assets);
+        self.runtime = Some(rt);
+        self.refresh_trees();
+        self.live_dirty = true;
+        Ok(())
+    }
+
+    /// Cancels an active unsaved gamma preview and restores the committed project theme.
+    pub fn clear_gamma_preview(&mut self) -> ProjectSummaryDto {
+        if let Some(prev_theme) = self.gamma_preview_saved_theme.take() {
+            let summary = self.rebuild();
+            if let Some(theme) = prev_theme.as_deref() {
+                return self.select_color_theme(theme).into_with_fallback(summary);
+            }
+            return summary;
+        }
+        self.summary()
+    }
+
+    /// Counts how many `<bitmap>` and `<color>` definitions reference each `gammagroup` id.
+    pub fn gamma_group_usage(&self) -> std::collections::BTreeMap<String, usize> {
+        let mut counts: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        if let Some(rt) = self.runtime.as_ref() {
+            for b in rt.inspect_bitmaps() {
+                if let Some(g) = b.gamma_group.as_deref() {
+                    if !g.is_empty() {
+                        *counts.entry(g.to_string()).or_insert(0) += 1;
+                    }
+                }
+            }
+        }
+        for (path, bytes) in &self.project.files {
+            if !path.to_ascii_lowercase().ends_with(".xml") {
+                continue;
+            }
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+            for line in text.lines() {
+                let lc = line.to_ascii_lowercase();
+                if lc.contains("<color ") && lc.contains("gammagroup=") {
+                    if let Some(pos) = lc.find("gammagroup=\"") {
+                        let rest = &line[pos + "gammagroup=\"".len()..];
+                        if let Some(end) = rest.find('"') {
+                            let g = rest[..end].trim();
+                            if !g.is_empty() {
+                                *counts.entry(g.to_string()).or_insert(0) += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        counts
+    }
+
+    /// Assigns `gammagroup="<group_id>"` to all untagged `<bitmap>` tags in project XML.
+    pub fn assign_default_gamma_group(&mut self, group_id: &str) -> (usize, ProjectSummaryDto) {
+        let snap = self.snapshot_project_state(format!("Tag bitmaps with gammagroup '{group_id}'"));
+        let count = self.project.assign_default_gamma_group(group_id);
+        if count > 0 {
+            self.push_project_undo_entry(snap);
+            self.project_ctx_dirty = true;
+            return (count, self.rebuild());
+        }
+        (0, self.summary())
     }
 
     // -----------------------------------------------------------------------
@@ -2809,5 +2969,47 @@ mod tests {
         assert!(undone_ren.label.contains("Rename"));
         assert!(undone_ren.summary.files.iter().any(|f| f.path == target));
         assert!(!undone_ren.summary.files.iter().any(|f| f.path == renamed));
+    }
+
+    #[test]
+    fn live_gamma_preview_tints_pixels_and_reverts_cleanly() {
+        let mut core = StudioCore::new();
+        let summary = core.load_template("blank_modern");
+        let wid = summary.windows[0].id;
+        let orig_xml = core.read_text("skin.xml").expect("skin.xml");
+        let (_, _, base_rgba) = core.render_window_rgba(wid, 1).expect("base render");
+
+        let usage = core.gamma_group_usage();
+        assert!(usage.get("Background").copied().unwrap_or(0) > 0);
+
+        core.preview_gamma_set(&[GammaGroupDto {
+            id: "Background".into(),
+            red: 3200,
+            green: -2400,
+            blue: -2400,
+            gray: false,
+        }])
+        .expect("live preview");
+        // Live preview must not mutate committed project files
+        assert_eq!(
+            core.read_text("skin.xml").as_deref(),
+            Some(orig_xml.as_str())
+        );
+
+        let wid_after = core.windows()[0].id;
+        let (_, _, tinted_rgba) = core
+            .render_window_rgba(wid_after, 1)
+            .expect("tinted render");
+        assert_ne!(
+            base_rgba, tinted_rgba,
+            "Expected live gamma preview to visibly tint rendered pixels"
+        );
+
+        let restored = core.clear_gamma_preview();
+        let wid_restored = restored.windows[0].id;
+        let (_, _, restored_rgba) = core
+            .render_window_rgba(wid_restored, 1)
+            .expect("restored render");
+        assert_eq!(base_rgba, restored_rgba);
     }
 }

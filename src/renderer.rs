@@ -59,6 +59,11 @@ impl StudioAssets {
         }
     }
 
+    /// Replaces the backing file store while keeping decoded pictures and fonts cached.
+    pub fn set_files(&mut self, files: Box<dyn SkinFiles>) {
+        self.files = files;
+    }
+
     pub fn picture(&mut self, file: &str) -> Option<Rc<Picture>> {
         let key = file.to_lowercase();
         if let Some(p) = self.pictures.get(&key) {

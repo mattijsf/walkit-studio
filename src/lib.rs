@@ -417,6 +417,25 @@ mod wasm_bridge {
             to_json(&self.core.list_gamma_sets())
         }
 
+        pub fn gamma_group_usage_json(&self) -> String {
+            to_json(&self.core.gamma_group_usage())
+        }
+
+        pub fn preview_gamma_set(&mut self, groups_json: &str) -> Result<(), JsValue> {
+            let groups: Vec<GammaGroupDto> = serde_json::from_str(groups_json)
+                .map_err(|e| err_js(format!("Invalid gamma groups JSON: {e}")))?;
+            self.core.preview_gamma_set(&groups).map_err(err_js)
+        }
+
+        pub fn clear_gamma_preview(&mut self) -> String {
+            to_json(&self.core.clear_gamma_preview())
+        }
+
+        pub fn assign_default_gamma_group(&mut self, group_id: &str) -> String {
+            let (count, summary) = self.core.assign_default_gamma_group(group_id);
+            to_json(&serde_json::json!({ "count": count, "summary": summary }))
+        }
+
         pub fn upsert_gamma_set(
             &mut self,
             theme_id: &str,

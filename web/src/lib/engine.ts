@@ -121,6 +121,10 @@ export interface RawWasmEngine {
   inspect_set_param(objId: number, key: string, value: string): boolean;
 
   list_gamma_sets_json(): string;
+  gamma_group_usage_json(): string;
+  preview_gamma_set(groupsJson: string): void;
+  clear_gamma_preview(): string;
+  assign_default_gamma_group(groupId: string): string;
   upsert_gamma_set(themeId: string, groupsJson: string): string;
 
   complete_code(path: string, text: string, cursorUtf16: number, explicit: boolean): string;
@@ -466,6 +470,25 @@ export class StudioClient {
 
   listGammaSets(): GammaSet[] {
     return JSON.parse(this.raw.list_gamma_sets_json()) as GammaSet[];
+  }
+
+  gammaGroupUsage(): Record<string, number> {
+    return JSON.parse(this.raw.gamma_group_usage_json()) as Record<string, number>;
+  }
+
+  previewGammaSet(groups: GammaGroup[]): void {
+    this.raw.preview_gamma_set(JSON.stringify(groups));
+  }
+
+  clearGammaPreview(): ProjectSummary {
+    return JSON.parse(this.raw.clear_gamma_preview()) as ProjectSummary;
+  }
+
+  assignDefaultGammaGroup(groupId: string): { count: number; summary: ProjectSummary } {
+    return JSON.parse(this.raw.assign_default_gamma_group(groupId)) as {
+      count: number;
+      summary: ProjectSummary;
+    };
   }
 
   upsertGammaSet(themeId: string, groups: GammaGroup[]): ProjectSummary {

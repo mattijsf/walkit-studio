@@ -699,7 +699,7 @@ export const App: React.FC = () => {
           syncProjectState(client, client.summary(), false);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        onOpenThemeEditor={() => setThemeEditorOpen(true)}
+        onOpenThemeEditor={() => { setMode("stage"); setThemeEditorOpen(true); }}
         onOpenDocs={() =>
           setDocsModal({
             open: true,
@@ -999,7 +999,7 @@ export const App: React.FC = () => {
                     const next = client.selectColorTheme(t);
                     syncProjectState(client, next, false);
                   }}
-                  onOpenThemeEditor={() => setThemeEditorOpen(true)}
+                  onOpenThemeEditor={() => { setMode("stage"); setThemeEditorOpen(true); }}
                   onOpenDocsTarget={(kind, target, zoneId) =>
                     setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
                   }
@@ -1212,7 +1212,7 @@ export const App: React.FC = () => {
           downloadBytes(summary.export_filename, bytes);
           notify(`Exported ${summary.export_filename}`);
         }}
-        onOpenThemeEditor={() => setThemeEditorOpen(true)}
+        onOpenThemeEditor={() => { setMode("stage"); setThemeEditorOpen(true); }}
         onOpenDocs={() =>
           setDocsModal({
             open: true,
@@ -1227,7 +1227,12 @@ export const App: React.FC = () => {
         open={themeEditorOpen}
         onClose={() => setThemeEditorOpen(false)}
         client={client}
-        onSummaryChange={(next) => syncProjectState(client, next, false)}
+        onSummaryChange={(next) => {
+          syncProjectState(client, next, false);
+          setProjectRev((r) => r + 1);
+          setPreferProjectUndo(true);
+        }}
+        onLivePreviewTick={() => setFrameVersion((v) => v + 1)}
         onNotify={notify}
       />
 
