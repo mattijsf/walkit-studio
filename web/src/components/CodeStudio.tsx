@@ -638,6 +638,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         beforeChar === "." ||
         beforeChar === '"' ||
         beforeChar === "/" ||
+        beforeChar === "#" ||
         /[a-zA-Z0-9_:-]/.test(beforeChar);
       if (!context.explicit && !autoTrigger) return null;
 
@@ -652,13 +653,16 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
             label: it.label,
             detail: it.kind || "",
             info: it.desc || "",
-            type: it.kind.toLowerCase().includes("event")
-              ? "method"
-              : it.kind.toLowerCase().includes("class")
-                ? "class"
-                : it.kind.toLowerCase().includes("var")
-                  ? "variable"
-                  : "property",
+            type: (() => {
+              const k = it.kind.toLowerCase();
+              if (k.includes("keyword") || k.includes("directive")) return "keyword";
+              if (k.includes("function")) return "function";
+              if (k.includes("event") || k.includes("->")) return "method";
+              if (k.includes("class") || k === "type") return "class";
+              if (k.includes("var")) return "variable";
+              if (k.includes("constant")) return "constant";
+              return "property";
+            })(),
             apply(view: EditorView, _c: unknown, from: number, to: number) {
               const insert = it.apply || it.label;
               const anchor = Math.max(from, from + insert.length - (it.cursorBack || 0));
@@ -788,8 +792,28 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
       ])
     );
 
+    let lastMouse: { x: number; y: number } | null = null;
+    const updateNavLinkAt = (view: EditorView, x: number, y: number) => {
+      const path = activePathRef.current;
+      if (!path) return;
+      const pos = view.posAtCoords({ x, y });
+      if (pos === null) {
+        if (view.state.field(navLinkField).size > 0) {
+          view.dispatch({ effects: setNavLinkEffect.of(null) });
+        }
+        return;
+      }
+      const ref = client.resolveCodeRef(path, view.state.doc.toString(), pos);
+      if (ref && ref.to > ref.from) {
+        view.dispatch({ effects: setNavLinkEffect.of({ from: ref.from, to: ref.to }) });
+      } else if (view.state.field(navLinkField).size > 0) {
+        view.dispatch({ effects: setNavLinkEffect.of(null) });
+      }
+    };
+
     const cmdClickNavHandlers = EditorView.domEventHandlers({
       mousemove(e, view) {
+        lastMouse = { x: e.clientX, y: e.clientY };
         const path = activePathRef.current;
         if (!(e.metaKey || e.ctrlKey) || !path) {
           if (view.state.field(navLinkField).size > 0) {
@@ -797,20 +821,11 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
           }
           return false;
         }
-        const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
-        if (pos === null) {
-          view.dispatch({ effects: setNavLinkEffect.of(null) });
-          return false;
-        }
-        const ref = client.resolveCodeRef(path, view.state.doc.toString(), pos);
-        if (ref && ref.to > ref.from) {
-          view.dispatch({ effects: setNavLinkEffect.of({ from: ref.from, to: ref.to }) });
-        } else if (view.state.field(navLinkField).size > 0) {
-          view.dispatch({ effects: setNavLinkEffect.of(null) });
-        }
+        updateNavLinkAt(view, e.clientX, e.clientY);
         return false;
       },
       mouseleave(_e, view) {
+        lastMouse = null;
         if (view.state.field(navLinkField).size > 0) {
           view.dispatch({ effects: setNavLinkEffect.of(null) });
         }
@@ -914,6 +929,11 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
     });
 
     viewRef.current = view;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.key === "Meta" || e.key === "Control") && lastMouse) {
+        updateNavLinkAt(view, lastMouse.x, lastMouse.y);
+      }
+    };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === "Meta" || e.key === "Control") {
         if (view.state.field(navLinkField).size > 0) {
@@ -921,8 +941,10 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         }
       }
     };
+    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       if (hasDirtyRef.current) {
         hasDirtyRef.current = false;

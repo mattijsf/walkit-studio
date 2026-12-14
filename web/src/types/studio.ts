@@ -339,6 +339,16 @@ export interface DocsMakiMember {
   desc: string;
 }
 
+export interface DocsMakiLanguage {
+  id: string;
+  title: string;
+  kind: string;
+  summary: string;
+  syntax: string;
+  example: string;
+  items: { name: string; desc: string }[];
+}
+
 export interface DocsMakiClass {
   name: string;
   guid: string;
@@ -362,6 +372,7 @@ export interface CombinedDocsDb {
   };
   maki: {
     version: number;
+    language?: DocsMakiLanguage[];
     classes: DocsMakiClass[];
   };
 }

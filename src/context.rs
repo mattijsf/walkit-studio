@@ -497,16 +497,28 @@ pub fn analyze_xml_cursor(src: &str, cursor_byte: usize) -> XmlCursorCtx {
 // ---------------------------------------------------------------------------
 // MAKI Variable/Type Tracker & Cursor Analysis
 
+/// User-declared `Function` inside the active MAKI script.
+#[derive(Debug, Clone)]
+pub struct MakiFunctionSym {
+    pub name: String,
+    pub sig: String,
+    pub arity: usize,
+    pub line: usize,
+}
+
 /// Parsed symbol table for the active `.m` MAKI file (`var_name_lc -> MakiClassName`).
 #[derive(Debug, Clone, Default)]
 pub struct MakiFileContext {
     /// Lowercase variable name -> `(original_name, type_name)`.
     pub vars: HashMap<String, (String, String)>,
+    /// Lowercase function name -> function signature & declaration line.
+    pub functions: HashMap<String, MakiFunctionSym>,
 }
 
 impl MakiFileContext {
     pub fn parse(src: &str, project_ctx: &ProjectContext) -> Self {
         let mut vars: HashMap<String, (String, String)> = HashMap::new();
+        let mut functions: HashMap<String, MakiFunctionSym> = HashMap::new();
         vars.insert("system".into(), ("System".into(), "System".into()));
 
         // Collect known MAKI class names (case-insensitive map -> canonical name)
@@ -519,11 +531,47 @@ impl MakiFileContext {
         }
 
         // Line-by-line declaration & assignment type extraction (resilient to partial edits)
-        for raw_line in src.lines() {
+        for (line_idx, raw_line) in src.lines().enumerate() {
+            let line_no = line_idx + 1;
             let line = raw_line.split("//").next().unwrap_or("").trim();
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
+
+            // Parse `Function [ReturnType] name(Type a, Type b);`
+            if let Some(after_fn) = strip_ascii_prefix_ci(line, "function") {
+                if after_fn.starts_with(char::is_whitespace) {
+                    let rest = after_fn.trim_start();
+                    if let (Some(lp), Some(rp)) = (rest.find('('), rest.rfind(')')) {
+                        if lp < rp {
+                            let head_tokens: Vec<&str> = rest[..lp].split_whitespace().collect();
+                            if let Some(&fname) = head_tokens.last() {
+                                if !fname.is_empty()
+                                    && fname.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                                {
+                                    let params_str = rest[lp + 1..rp].trim();
+                                    let arity = if params_str.is_empty() {
+                                        0
+                                    } else {
+                                        params_str.split(',').count()
+                                    };
+                                    let sig = format!("{fname}({params_str})");
+                                    functions.insert(
+                                        fname.to_ascii_lowercase(),
+                                        MakiFunctionSym {
+                                            name: fname.to_string(),
+                                            sig,
+                                            arity,
+                                            line: line_no,
+                                        },
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             let stripped = line
                 .strip_prefix("Global ")
                 .or_else(|| line.strip_prefix("global "))
@@ -600,7 +648,7 @@ impl MakiFileContext {
             }
         }
 
-        Self { vars }
+        Self { vars, functions }
     }
 
     pub fn resolve_type(&self, ident: &str) -> Option<&str> {
@@ -609,6 +657,14 @@ impl MakiFileContext {
         }
         // Also allow direct class names like `System.` or `Button.`
         maki_db().class(ident).map(|c| c.name.as_str())
+    }
+}
+
+fn strip_ascii_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    if s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        Some(&s[prefix.len()..])
+    } else {
+        None
     }
 }
 
@@ -625,6 +681,16 @@ fn extract_call_string_arg<'a>(s: &'a str, fn_lc: &str) -> Option<&'a str> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MakiCursorCtx {
+    /// Typing a preprocessor directive like `#`, `#inc`, `#def`.
+    PreprocessorDirective {
+        prefix: String,
+        replace_start: usize,
+    },
+    /// Inside `#include "..."` or `#include <...>`.
+    IncludePath {
+        prefix: String,
+        replace_start: usize,
+    },
     /// Inside `findObject("...` / `getObject("...` / `getContainer("...` / `getLayout("...` / `switchToLayout("...` / `newGroup("...`.
     ObjectLookupString {
         func: String,
@@ -637,7 +703,7 @@ pub enum MakiCursorCtx {
         prefix: String,
         replace_start: usize,
     },
-    /// Typing a standalone identifier (keyword, class name, variable, or bare System method).
+    /// Typing a standalone identifier (keyword, class name, variable, function, or bare System method).
     Identifier {
         prefix: String,
         replace_start: usize,
@@ -660,6 +726,44 @@ pub fn analyze_maki_cursor(src: &str, cursor_byte: usize) -> MakiCursorCtx {
             if quotes_before % 2 == 0 {
                 return MakiCursorCtx::None;
             }
+        }
+    }
+
+    // Check preprocessor directives (`#include "..."`, `#include <...>`, `#inc`, `#def`)
+    let trimmed_start = line.trim_start();
+    let leading_ws = line.len() - trimmed_start.len();
+    if let Some(after_hash) = trimmed_start.strip_prefix('#') {
+        // Inside `#include "..."` or `#include <...>`
+        if let Some(after_inc) = strip_ascii_prefix_ci(after_hash, "include") {
+            if after_inc.starts_with(char::is_whitespace) {
+                let inc_rest = after_inc.trim_start();
+                let inc_offset = line.len() - inc_rest.len();
+                if let Some(rest_q) = inc_rest.strip_prefix('"') {
+                    if !rest_q.contains('"') {
+                        return MakiCursorCtx::IncludePath {
+                            prefix: rest_q.to_string(),
+                            replace_start: line_start + inc_offset + 1,
+                        };
+                    }
+                    return MakiCursorCtx::None;
+                }
+                if let Some(rest_a) = inc_rest.strip_prefix('<') {
+                    if !rest_a.contains('>') {
+                        return MakiCursorCtx::IncludePath {
+                            prefix: rest_a.to_string(),
+                            replace_start: line_start + inc_offset + 1,
+                        };
+                    }
+                    return MakiCursorCtx::None;
+                }
+            }
+        }
+        // Typing `#` or `#inc` (no whitespace yet)
+        if !after_hash.contains(char::is_whitespace) {
+            return MakiCursorCtx::PreprocessorDirective {
+                prefix: trimmed_start.to_string(),
+                replace_start: line_start + leading_ws,
+            };
         }
     }
 
@@ -759,6 +863,18 @@ pub enum CursorInspectorInfo {
         source_file: String,
         line: usize,
     },
+    MakiLanguage {
+        id: String,
+        title: String,
+        kind: String,
+        summary: String,
+        extra: Option<String>,
+    },
+    MakiFunction {
+        name: String,
+        sig: String,
+        line: usize,
+    },
 }
 
 /// Inspects the symbol currently under the cursor in XML or MAKI so the Code editor can show
@@ -824,13 +940,64 @@ pub fn inspect_symbol_at_cursor(
     }
 
     if is_maki {
-        // Check if cursor is inside a `"xml_id"` string passed to findObject / getContainer
         let line_start = src[..cursor_byte].rfind('\n').map_or(0, |p| p + 1);
         let line_end = src[cursor_byte..]
             .find('\n')
             .map_or(src.len(), |p| cursor_byte + p);
         let line = &src[line_start..line_end];
         let rel = cursor_byte - line_start;
+
+        // Check `#include "..."` / `#include <...>` or `#define` preprocessor line
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('#') {
+            if let Some(after_inc) = strip_ascii_prefix_ci(trimmed, "#include") {
+                if after_inc.is_empty() || after_inc.starts_with(char::is_whitespace) {
+                    if let Some(doc) = maki_db()
+                        .language
+                        .iter()
+                        .find(|l| l.id.eq_ignore_ascii_case("#include"))
+                    {
+                        // Check if cursor is on a specific standard header like `lib/std.mi`
+                        let extra = doc
+                            .items
+                            .iter()
+                            .find(|it| {
+                                line.to_ascii_lowercase()
+                                    .contains(&it.name.to_ascii_lowercase())
+                            })
+                            .map(|it| format!("{}: {}", it.name, it.desc));
+                        return Some(CursorInspectorInfo::MakiLanguage {
+                            id: doc.id.clone(),
+                            title: doc.title.clone(),
+                            kind: doc.kind.clone(),
+                            summary: doc.summary.clone(),
+                            extra,
+                        });
+                    }
+                }
+            } else if strip_ascii_prefix_ci(trimmed, "#define").is_some()
+                || strip_ascii_prefix_ci(trimmed, "#ifdef").is_some()
+                || strip_ascii_prefix_ci(trimmed, "#ifndef").is_some()
+                || strip_ascii_prefix_ci(trimmed, "#else").is_some()
+                || strip_ascii_prefix_ci(trimmed, "#endif").is_some()
+            {
+                if let Some(doc) = maki_db()
+                    .language
+                    .iter()
+                    .find(|l| l.id.eq_ignore_ascii_case("#define"))
+                {
+                    return Some(CursorInspectorInfo::MakiLanguage {
+                        id: doc.id.clone(),
+                        title: doc.title.clone(),
+                        kind: doc.kind.clone(),
+                        summary: doc.summary.clone(),
+                        extra: Some(doc.syntax.clone()),
+                    });
+                }
+            }
+        }
+
+        // Check if cursor is inside a `"xml_id"` string passed to findObject / getContainer
         if let (Some(lq), Some(rq_rel)) = (line[..rel].rfind('"'), line[rel..].find('"')) {
             let quoted = &line[lq + 1..rel + rq_rel];
             if !quoted.is_empty() {
@@ -851,6 +1018,32 @@ pub fn inspect_symbol_at_cursor(
         let word = &src[ws..we];
         if word.is_empty() {
             return None;
+        }
+
+        // MAKI language keyword (`Global`, `Function`, `complete`)
+        if word.eq_ignore_ascii_case("global") || word.eq_ignore_ascii_case("function") {
+            if let Some(doc) = maki_db()
+                .language
+                .iter()
+                .find(|l| l.id.eq_ignore_ascii_case(word))
+            {
+                return Some(CursorInspectorInfo::MakiLanguage {
+                    id: doc.id.clone(),
+                    title: doc.title.clone(),
+                    kind: doc.kind.clone(),
+                    summary: doc.summary.clone(),
+                    extra: Some(doc.syntax.clone()),
+                });
+            }
+        }
+
+        // Local user-declared Function in this script
+        if let Some(func) = maki_ctx.functions.get(&word.to_ascii_lowercase()) {
+            return Some(CursorInspectorInfo::MakiFunction {
+                name: func.name.clone(),
+                sig: func.sig.clone(),
+                line: func.line,
+            });
         }
 
         if ws > 0 && src.as_bytes()[ws - 1] == b'.' {

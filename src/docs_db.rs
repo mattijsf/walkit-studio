@@ -50,7 +50,7 @@ pub struct ClassicCursorDoc {
     pub compat: Option<CompatNote>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct NamedDescDoc {
     pub name: String,
     pub desc: String,
@@ -128,7 +128,23 @@ pub struct ModernAttrDoc {
 pub struct MakiDocsDb {
     #[allow(dead_code)]
     pub version: u32,
+    #[serde(default)]
+    pub language: Vec<MakiLanguageDoc>,
     pub classes: Vec<MakiClassDoc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MakiLanguageDoc {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub summary: String,
+    #[serde(default)]
+    pub syntax: String,
+    #[serde(default)]
+    pub example: String,
+    #[serde(default)]
+    pub items: Vec<NamedDescDoc>,
 }
 
 #[derive(Debug, Deserialize)]

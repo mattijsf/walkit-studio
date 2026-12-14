@@ -2114,6 +2114,32 @@ impl StudioCore {
                 jump_file: source_file,
                 jump_line: line,
             },
+            CursorInspectorInfo::MakiLanguage {
+                id,
+                title,
+                kind,
+                summary,
+                extra,
+            } => CmHover {
+                title,
+                badge: kind,
+                summary,
+                extra: extra.unwrap_or_default(),
+                doc_kind: "maki".into(),
+                doc_target: id,
+                jump_file: String::new(),
+                jump_line: 0,
+            },
+            CursorInspectorInfo::MakiFunction { sig, line, .. } => CmHover {
+                title: sig,
+                badge: "Function".into(),
+                summary: format!("Script-declared function on line {line}"),
+                extra: String::new(),
+                doc_kind: String::new(),
+                doc_target: String::new(),
+                jump_file: path.to_string(),
+                jump_line: line,
+            },
         };
         serde_json::to_string(&hover).unwrap_or_else(|_| "null".into())
     }
@@ -2347,11 +2373,51 @@ impl StudioCore {
                         }
                     }
                 } else if lang == CodeLang::Maki {
-                    // MAKI findObject("id") / getContainer("id") -> XML element definition
+                    // MAKI `#include "path"` -> project file or MAKI #include docs
+                    let line_start = text[..qs].rfind('\n').map_or(0, |p| p + 1);
+                    let line_before = text[line_start..qs].trim();
+                    if line_before.eq_ignore_ascii_case("#include") {
+                        let norm = inner.replace('\\', "/");
+                        if let Some(target_file) = self
+                            .project
+                            .files
+                            .keys()
+                            .find(|k| k.eq_ignore_ascii_case(&norm))
+                            .cloned()
+                        {
+                            return serde_json::to_string(&CodeRef {
+                                from: from_u16,
+                                to: to_u16,
+                                kind: "file".into(),
+                                label: format!("Open {target_file}"),
+                                target_file,
+                                target_line: 0,
+                                doc_kind: String::new(),
+                                doc_target: String::new(),
+                            })
+                            .unwrap_or_else(|_| "null".into());
+                        }
+                        return serde_json::to_string(&CodeRef {
+                            from: from_u16,
+                            to: to_u16,
+                            kind: "doc".into(),
+                            label: format!("Open #include ({inner}) docs"),
+                            target_file: String::new(),
+                            target_line: 0,
+                            doc_kind: "maki".into(),
+                            doc_target: "#include".into(),
+                        })
+                        .unwrap_or_else(|_| "null".into());
+                    }
+
+                    // MAKI findObject("id") / getContainer("id") / getLayout("id") / newGroup("id") -> XML definition
                     if let Some(obj) = self
                         .project_ctx
                         .objects
                         .iter()
+                        .chain(self.project_ctx.layouts.iter())
+                        .chain(self.project_ctx.containers.iter())
+                        .chain(self.project_ctx.groupdefs.iter())
                         .find(|o| o.id.eq_ignore_ascii_case(inner))
                     {
                         return serde_json::to_string(&CodeRef {
@@ -2364,6 +2430,27 @@ impl StudioCore {
                             ),
                             target_file: obj.source_file.clone(),
                             target_line: obj.line,
+                            doc_kind: String::new(),
+                            doc_target: String::new(),
+                        })
+                        .unwrap_or_else(|_| "null".into());
+                    }
+                    if let Some(bm) = self
+                        .project_ctx
+                        .bitmaps
+                        .iter()
+                        .find(|b| b.id.eq_ignore_ascii_case(inner))
+                    {
+                        return serde_json::to_string(&CodeRef {
+                            from: from_u16,
+                            to: to_u16,
+                            kind: "xml_def".into(),
+                            label: format!(
+                                "Go to <bitmap id=\"{}\"> ({}:{})",
+                                bm.id, bm.source_file, bm.line
+                            ),
+                            target_file: bm.source_file.clone(),
+                            target_line: bm.line,
                             doc_kind: String::new(),
                             doc_target: String::new(),
                         })
@@ -2446,6 +2533,37 @@ impl StudioCore {
                             kind: "xml_def".into(),
                             label: format!("Go to \"{id}\" ({source_file}:{line})"),
                             target_file: source_file,
+                            target_line: line,
+                            doc_kind: String::new(),
+                            doc_target: String::new(),
+                        })
+                        .unwrap_or_else(|_| "null".into());
+                    }
+                    CursorInspectorInfo::MakiLanguage { id, .. } => {
+                        let link_from = if ws > 0 && bytes[ws - 1] == b'#' {
+                            byte_idx_to_utf16(text, ws - 1)
+                        } else {
+                            from_u16
+                        };
+                        return serde_json::to_string(&CodeRef {
+                            from: link_from,
+                            to: to_u16,
+                            kind: "doc".into(),
+                            label: format!("Open MAKI {id} docs"),
+                            target_file: String::new(),
+                            target_line: 0,
+                            doc_kind: "maki".into(),
+                            doc_target: id,
+                        })
+                        .unwrap_or_else(|_| "null".into());
+                    }
+                    CursorInspectorInfo::MakiFunction { name, line, .. } => {
+                        return serde_json::to_string(&CodeRef {
+                            from: from_u16,
+                            to: to_u16,
+                            kind: "xml_def".into(),
+                            label: format!("Go to Function {name} (line {line})"),
+                            target_file: path.to_string(),
                             target_line: line,
                             doc_kind: String::new(),
                             doc_target: String::new(),
@@ -3373,5 +3491,63 @@ mod tests {
             "drawer_maki should not include unused starter sprites"
         );
         assert!(drawer.build_error.is_none());
+    }
+
+    #[test]
+    fn maki_ref_resolution_and_syntax_completions_work() {
+        let mut core = StudioCore::new();
+        core.load_template("walkit_modern");
+
+        // 1. Cmd+Click on "eq.max" inside decompiled `scripts/eq.maki` resolves to `<button id="eq.max">` in `skin.xml`
+        let decompiled = core.decompile_script("scripts/eq.maki");
+        let idx = decompiled
+            .find("\"eq.max\"")
+            .expect("eq.max in decompiled script")
+            + 2;
+        let ref_json = core.resolve_code_ref("scripts/eq.maki", &decompiled, idx);
+        let parsed: serde_json::Value = serde_json::from_str(&ref_json).expect("valid json");
+        assert_eq!(parsed["kind"], "xml_def");
+        assert_eq!(parsed["targetFile"], "skin.xml");
+        assert!(parsed["targetLine"].as_u64().unwrap_or(0) > 0);
+
+        // 2. `#include "` autocompletes `lib/std.mi`
+        let inc_src = "#include \"";
+        let inc_json = core.complete_code("scripts/eq.m", inc_src, inc_src.len(), false);
+        let inc_val: serde_json::Value = serde_json::from_str(&inc_json).expect("inc json");
+        let inc_labels: Vec<&str> = inc_val["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i["label"].as_str())
+            .collect();
+        assert!(
+            inc_labels.contains(&"lib/std.mi"),
+            "Expected lib/std.mi in #include completions, got {inc_labels:?}"
+        );
+
+        // 3. Typing `Glo` autocompletes `Global`
+        let glo_src = "Glo";
+        let glo_json = core.complete_code("scripts/eq.m", glo_src, glo_src.len(), false);
+        let glo_val: serde_json::Value = serde_json::from_str(&glo_json).expect("glo json");
+        let glo_labels: Vec<&str> = glo_val["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i["label"].as_str())
+            .collect();
+        assert_eq!(glo_labels.first().copied(), Some("Global"));
+
+        // 4. Typing `fu` inside a script with `Function func_1(Int i_2);` ranks `func_1` and `Function` first
+        let fn_src = "Function func_1(Int i_2);\neq_max.onLeftClick() {\n  fu";
+        let fn_json = core.complete_code("scripts/eq.m", fn_src, fn_src.len(), false);
+        let fn_val: serde_json::Value = serde_json::from_str(&fn_json).expect("fn json");
+        let fn_labels: Vec<&str> = fn_val["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i["label"].as_str())
+            .collect();
+        assert_eq!(fn_labels.first().copied(), Some("func_1(Int i_2)"));
+        assert!(fn_labels.contains(&"Function"));
     }
 }

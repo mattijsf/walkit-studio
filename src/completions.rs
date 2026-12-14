@@ -21,7 +21,7 @@ impl CodeLang {
         let lc = path.to_ascii_lowercase();
         if lc.ends_with(".xml") {
             Self::Xml
-        } else if lc.ends_with(".m") || lc.ends_with(".mi") {
+        } else if lc.ends_with(".m") || lc.ends_with(".mi") || lc.ends_with(".maki") {
             Self::Maki
         } else {
             Self::Plain
@@ -374,6 +374,99 @@ pub fn compute_maki_completions(
     let ctx = analyze_maki_cursor(src, cursor_byte);
     let mut out = Vec::new();
     match ctx {
+        MakiCursorCtx::PreprocessorDirective {
+            prefix,
+            replace_start,
+        } => {
+            let q = prefix.to_ascii_lowercase();
+            const DIRECTIVES: &[(&str, &str, &str, usize)] = &[
+                (
+                    "#include \"lib/std.mi\"",
+                    "#include \"lib/std.mi\"",
+                    "Import core Winamp / Wasabi MAKI standard library (System, Button, Group, Slider, Text, Timer...)",
+                    0,
+                ),
+                (
+                    "#include \"...\"",
+                    "#include \"\"",
+                    "Include a MAKI header (.mi) or helper script (.m)",
+                    1,
+                ),
+                (
+                    "#define",
+                    "#define ",
+                    "Define a compile-time preprocessor constant or macro",
+                    0,
+                ),
+                (
+                    "#ifdef",
+                    "#ifdef ",
+                    "Conditionally compile block when macro is defined",
+                    0,
+                ),
+                (
+                    "#ifndef",
+                    "#ifndef ",
+                    "Conditionally compile block when macro is not defined",
+                    0,
+                ),
+                ("#else", "#else", "Else branch of #ifdef / #ifndef", 0),
+                ("#endif", "#endif", "Close #ifdef / #ifndef block", 0),
+            ];
+            for &(label, insert, desc, back) in DIRECTIVES {
+                if q == "#" || label.to_ascii_lowercase().starts_with(&q) {
+                    out.push(CompletionItem {
+                        label: label.into(),
+                        insert: insert.into(),
+                        kind: "Directive".into(),
+                        desc: desc.into(),
+                        cursor_back: back,
+                    });
+                }
+            }
+            (out, replace_start)
+        }
+        MakiCursorCtx::IncludePath {
+            prefix,
+            replace_start,
+        } => {
+            let q = prefix.to_ascii_lowercase();
+            // 1. Standard MAKI headers from docs DB
+            if let Some(inc_doc) = maki_db()
+                .language
+                .iter()
+                .find(|l| l.id.eq_ignore_ascii_case("#include"))
+            {
+                for it in &inc_doc.items {
+                    if q.is_empty() || it.name.to_ascii_lowercase().contains(&q) {
+                        out.push(CompletionItem {
+                            label: it.name.clone(),
+                            insert: it.name.clone(),
+                            kind: "Std Header".into(),
+                            desc: it.desc.clone(),
+                            cursor_back: 0,
+                        });
+                    }
+                }
+            }
+            // 2. Project `.mi` / `.m` files
+            for f in &project_ctx.files {
+                let flc = f.to_ascii_lowercase();
+                if (flc.ends_with(".mi") || flc.ends_with(".m"))
+                    && (q.is_empty() || flc.contains(&q))
+                {
+                    out.push(CompletionItem {
+                        label: f.clone(),
+                        insert: f.clone(),
+                        kind: "Project File".into(),
+                        desc: format!("Include project script ({f})"),
+                        cursor_back: 0,
+                    });
+                }
+            }
+            out.truncate(18);
+            (out, replace_start)
+        }
         MakiCursorCtx::ObjectLookupString {
             func,
             prefix,
@@ -511,37 +604,178 @@ pub fn compute_maki_completions(
                 return (Vec::new(), replace_start);
             }
             let q = prefix.to_ascii_lowercase();
+            let mut ranked: Vec<(u8, u8, CompletionItem)> = Vec::new();
+
+            let mut push_item = |category_rank: u8, item: CompletionItem| {
+                let llc = item.label.to_ascii_lowercase();
+                let match_rank = if q.is_empty() || llc.starts_with(&q) {
+                    0u8
+                } else {
+                    1u8
+                };
+                ranked.push((match_rank, category_rank, item));
+            };
+
+            // 0. User-declared Function prototypes in this script (e.g. `func_1(Int i_2)`)
+            for f in maki_ctx.functions.values() {
+                if q.is_empty() || f.name.to_ascii_lowercase().contains(&q) {
+                    let (insert, back) = if f.arity == 0 {
+                        (format!("{}()", f.name), 0)
+                    } else {
+                        (format!("{}()", f.name), 1)
+                    };
+                    push_item(
+                        0,
+                        CompletionItem {
+                            label: f.sig.clone(),
+                            insert,
+                            kind: "Function".into(),
+                            desc: format!("Declared on line {} in this script", f.line),
+                            cursor_back: back,
+                        },
+                    );
+                }
+            }
 
             // 1. Declared variables in this script
             for (orig, ty) in maki_ctx.vars.values() {
-                if orig.to_ascii_lowercase().contains(&q) {
-                    out.push(CompletionItem {
-                        label: orig.clone(),
-                        insert: orig.clone(),
-                        kind: format!("var ({ty})"),
-                        desc: format!("Declared {ty} variable in this script"),
-                        cursor_back: 0,
-                    });
+                if q.is_empty() || orig.to_ascii_lowercase().contains(&q) {
+                    push_item(
+                        0,
+                        CompletionItem {
+                            label: orig.clone(),
+                            insert: orig.clone(),
+                            kind: format!("var ({ty})"),
+                            desc: format!("Declared {ty} variable in this script"),
+                            cursor_back: 0,
+                        },
+                    );
                 }
             }
 
-            // 2. MAKI classes (for `Global <Class> name;`)
+            // 2. MAKI language keywords & primitive types
+            const KEYWORDS: &[(&str, &str, &str, &str, usize)] = &[
+                (
+                    "Global",
+                    "Global ",
+                    "Keyword",
+                    "Declare a script-wide variable (e.g. Global Button playBtn;)",
+                    0,
+                ),
+                (
+                    "Function",
+                    "Function ",
+                    "Keyword",
+                    "Forward-declare a helper function (e.g. Function myFunc(Int x);)",
+                    0,
+                ),
+                (
+                    "Class",
+                    "Class ",
+                    "Keyword",
+                    "Declare a custom MAKI class or interface",
+                    0,
+                ),
+                (
+                    "extern",
+                    "extern ",
+                    "Keyword",
+                    "Reference an external class or function from a .mi header",
+                    0,
+                ),
+                ("Int", "Int ", "Type", "32-bit signed integer primitive", 0),
+                (
+                    "Float",
+                    "Float ",
+                    "Type",
+                    "32-bit floating-point primitive",
+                    0,
+                ),
+                (
+                    "Double",
+                    "Double ",
+                    "Type",
+                    "64-bit floating-point primitive",
+                    0,
+                ),
+                (
+                    "Boolean",
+                    "Boolean ",
+                    "Type",
+                    "Boolean primitive (0 / 1)",
+                    0,
+                ),
+                (
+                    "String",
+                    "String ",
+                    "Type",
+                    "UTF-8/ASCII text string primitive",
+                    0,
+                ),
+                ("if", "if () {\n  \n}", "Keyword", "Conditional branch", 6),
+                ("else", "else {\n  \n}", "Keyword", "Else branch", 2),
+                ("while", "while () {\n  \n}", "Keyword", "While loop", 6),
+                (
+                    "for",
+                    "for (Int i = 0; i < ; i++) {\n  \n}",
+                    "Keyword",
+                    "For loop",
+                    12,
+                ),
+                (
+                    "return",
+                    "return ",
+                    "Keyword",
+                    "Return from current function",
+                    0,
+                ),
+                (
+                    "complete",
+                    "complete;",
+                    "Keyword",
+                    "Mark handled MAKI event complete",
+                    0,
+                ),
+                ("NULL", "NULL", "Constant", "Null object reference", 0),
+                ("true", "true", "Constant", "Boolean true (1)", 0),
+                ("false", "false", "Constant", "Boolean false (0)", 0),
+            ];
+            for &(label, insert, kind, desc, back) in KEYWORDS {
+                if q.is_empty() || label.to_ascii_lowercase().contains(&q) {
+                    push_item(
+                        1,
+                        CompletionItem {
+                            label: label.into(),
+                            insert: insert.into(),
+                            kind: kind.into(),
+                            desc: desc.into(),
+                            cursor_back: back,
+                        },
+                    );
+                }
+            }
+
+            // 3. MAKI classes (for `Global <Class> name;`)
             for c in &maki_db().classes {
-                if c.name.to_ascii_lowercase().contains(&q) {
-                    out.push(CompletionItem {
-                        label: c.name.clone(),
-                        insert: c.name.clone(),
-                        kind: "MAKI Class".into(),
-                        desc: c.summary.clone(),
-                        cursor_back: 0,
-                    });
+                if q.is_empty() || c.name.to_ascii_lowercase().contains(&q) {
+                    push_item(
+                        2,
+                        CompletionItem {
+                            label: c.name.clone(),
+                            insert: c.name.clone(),
+                            kind: "MAKI Class".into(),
+                            desc: c.summary.clone(),
+                            cursor_back: 0,
+                        },
+                    );
                 }
             }
 
-            // 3. Bare System methods (MAKI lets you call `getScriptGroup()`, `integerToString()`, etc. without `System.`)
+            // 4. Bare System methods (MAKI lets you call `getScriptGroup()`, `integerToString()`, etc. without `System.`)
             if let Some(sys) = maki_db().class("System") {
                 for m in &sys.methods {
-                    if m.name.to_ascii_lowercase().contains(&q)
+                    if q.is_empty()
+                        || m.name.to_ascii_lowercase().contains(&q)
                         || m.sig.to_ascii_lowercase().contains(&q)
                     {
                         let base_name = m.sig.split('(').next().unwrap_or(&m.name);
@@ -550,25 +784,28 @@ pub fn compute_maki_completions(
                         } else {
                             (format!("{base_name}()"), 1)
                         };
-                        out.push(CompletionItem {
-                            label: m.sig.clone(),
-                            insert,
-                            kind: format!("System -> {}", m.ret),
-                            desc: m.desc.clone(),
-                            cursor_back: back,
-                        });
+                        push_item(
+                            3,
+                            CompletionItem {
+                                label: m.sig.clone(),
+                                insert,
+                                kind: format!("System -> {}", m.ret),
+                                desc: m.desc.clone(),
+                                cursor_back: back,
+                            },
+                        );
                     }
                 }
             }
 
-            out.sort_by_key(|it| {
-                if it.label.to_ascii_lowercase().starts_with(&q) {
-                    0
-                } else {
-                    1
-                }
+            ranked.sort_by(|a, b| {
+                a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)).then_with(|| {
+                    a.2.label
+                        .to_ascii_lowercase()
+                        .cmp(&b.2.label.to_ascii_lowercase())
+                })
             });
-            out.truncate(18);
+            out = ranked.into_iter().take(20).map(|(_, _, it)| it).collect();
             (out, replace_start)
         }
         MakiCursorCtx::None => (Vec::new(), cursor_byte),

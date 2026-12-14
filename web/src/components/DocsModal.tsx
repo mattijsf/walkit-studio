@@ -62,6 +62,22 @@ export const DocsModal: React.FC<DocsModalProps> = ({
     [docs, q]
   );
 
+  const makiLanguageItems = useMemo(
+    () =>
+      (docs.maki.language ?? []).filter(
+        (l) =>
+          !q ||
+          l.id.toLowerCase().includes(q) ||
+          l.title.toLowerCase().includes(q) ||
+          l.summary.toLowerCase().includes(q) ||
+          l.syntax.toLowerCase().includes(q) ||
+          l.items.some(
+            (it) => it.name.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q)
+          )
+      ),
+    [docs, q]
+  );
+
   const makiItems = useMemo(
     () =>
       docs.maki.classes.filter(
@@ -114,8 +130,15 @@ export const DocsModal: React.FC<DocsModalProps> = ({
 
   const selectedXml =
     xmlItems.find((e) => e.tag.toLowerCase() === selectedKey.toLowerCase()) || xmlItems[0];
-  const selectedMaki =
-    makiItems.find((c) => c.name.toLowerCase() === selectedKey.toLowerCase()) || makiItems[0];
+  const selectedMakiLang =
+    makiLanguageItems.find((l) => l.id.toLowerCase() === selectedKey.toLowerCase()) ||
+    (!makiItems.some((c) => c.name.toLowerCase() === selectedKey.toLowerCase()) &&
+    makiItems.length === 0
+      ? makiLanguageItems[0]
+      : undefined);
+  const selectedMaki = selectedMakiLang
+    ? undefined
+    : makiItems.find((c) => c.name.toLowerCase() === selectedKey.toLowerCase()) || makiItems[0];
   const selectedSheet =
     sheetItems.find((s) => s.file.toLowerCase() === selectedKey.toLowerCase()) || sheetItems[0];
 
@@ -267,24 +290,58 @@ export const DocsModal: React.FC<DocsModalProps> = ({
                   </button>
                 ))}
 
-              {tab === "maki" &&
-                makiItems.map((c) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => setSelectedKey(c.name)}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] font-mono-code flex items-center justify-between ${
-                      selectedMaki?.name === c.name
-                        ? "bg-[#1a3a35] text-[#6bf0c6]"
-                        : "text-slate-300 hover:bg-[#171d29]"
-                    }`}
-                  >
-                    <span className="truncate">{c.name}</span>
-                    <span className="text-[10px] text-slate-500">
-                      {c.methods.length + c.events.length}
-                    </span>
-                  </button>
-                ))}
+              {tab === "maki" && (
+                <>
+                  {makiLanguageItems.length > 0 && (
+                    <div className="mb-2">
+                      <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Language &amp; Headers
+                      </div>
+                      {makiLanguageItems.map((l) => (
+                        <button
+                          key={l.id}
+                          type="button"
+                          onClick={() => setSelectedKey(l.id)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] font-mono-code flex items-center justify-between ${
+                            selectedMakiLang?.id === l.id
+                              ? "bg-[#1a3a35] text-[#6bf0c6]"
+                              : "text-slate-300 hover:bg-[#171d29]"
+                          }`}
+                        >
+                          <span className="truncate">{l.id}</span>
+                          <span className="text-[10px] text-amber-300/80 font-sans">
+                            {l.kind}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {makiItems.length > 0 && (
+                    <div>
+                      <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Classes ({makiItems.length})
+                      </div>
+                      {makiItems.map((c) => (
+                        <button
+                          key={c.name}
+                          type="button"
+                          onClick={() => setSelectedKey(c.name)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-md text-[12px] font-mono-code flex items-center justify-between ${
+                            selectedMaki?.name === c.name
+                              ? "bg-[#1a3a35] text-[#6bf0c6]"
+                              : "text-slate-300 hover:bg-[#171d29]"
+                          }`}
+                        >
+                          <span className="truncate">{c.name}</span>
+                          <span className="text-[10px] text-slate-500">
+                            {c.methods.length + c.events.length}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
 
               {tab === "classic" &&
                 sheetItems.map((s) => (
@@ -356,6 +413,59 @@ export const DocsModal: React.FC<DocsModalProps> = ({
                               {a.type}
                             </code>
                             <span className="text-slate-300">{a.desc}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {tab === "maki" && selectedMakiLang && (
+                <>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h3 className="text-[17px] font-mono-code font-bold text-[#5ce0b8]">
+                      {selectedMakiLang.title}
+                    </h3>
+                    <span className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      {selectedMakiLang.kind}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-slate-300 leading-relaxed">
+                    {selectedMakiLang.summary}
+                  </p>
+                  {selectedMakiLang.syntax && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+                        Syntax
+                      </div>
+                      <pre className="bg-[#0b0e14] border border-[#222a3a] rounded-lg p-3 text-[12px] font-mono-code text-sky-200 overflow-x-auto">
+                        {selectedMakiLang.syntax}
+                      </pre>
+                    </div>
+                  )}
+                  {selectedMakiLang.example && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+                        Example
+                      </div>
+                      <pre className="bg-[#0b0e14] border border-[#222a3a] rounded-lg p-3 text-[12px] font-mono-code text-amber-200 overflow-x-auto">
+                        {selectedMakiLang.example}
+                      </pre>
+                    </div>
+                  )}
+                  {selectedMakiLang.items.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] uppercase tracking-wider font-semibold text-teal-300">
+                        Reference ({selectedMakiLang.items.length})
+                      </div>
+                      <div className="divide-y divide-[#1e2534] border border-[#222a3a] rounded-lg overflow-hidden">
+                        {selectedMakiLang.items.map((it, i) => (
+                          <div key={i} className="p-2.5 bg-[#0e121a] space-y-0.5">
+                            <code className="text-[12px] text-teal-200 font-semibold">
+                              {it.name}
+                            </code>
+                            <div className="text-[11.5px] text-slate-400">{it.desc}</div>
                           </div>
                         ))}
                       </div>

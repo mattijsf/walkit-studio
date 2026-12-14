@@ -1,5 +1,129 @@
 {
   "version": 1,
+  "language": [
+    {
+      "id": "#include",
+      "title": "#include & Standard Headers (lib/std.mi)",
+      "kind": "Directive",
+      "summary": "Imports MAKI class/method declarations or another .mi/.m source file before compiling. Almost every MAKI script begins with #include \"lib/std.mi\" (or #include <lib/std.mi>), which brings in core Winamp classes (System, GuiObject, Group, Button, Slider, Text, Timer, etc.).",
+      "syntax": "#include \"lib/std.mi\"\n#include <lib/std.mi>",
+      "example": "#include \"lib/std.mi\"\n#include \"lib/config.mi\"\n\nGlobal Button playBtn;\n\nSystem.onScriptLoaded() {\n  playBtn = getScriptGroup().findObject(\"play\");\n}",
+      "items": [
+        {
+          "name": "lib/std.mi",
+          "desc": "Core Winamp / Wasabi standard library: System, Object, GuiObject, Container, Layout, Group, Button, ToggleButton, Slider, Layer, AnimatedLayer, Text, Timer, Map, PopupMenu, and math/string helpers."
+        },
+        {
+          "name": "lib/config.mi",
+          "desc": "Persistent skin configuration items (Config, ConfigItem, ConfigAttribute) for saving skin preferences across restarts."
+        },
+        {
+          "name": "lib/pldir.mi",
+          "desc": "Playlist directory and track entry helpers (PlEdit / Pldir)."
+        },
+        {
+          "name": "lib/winampconfig.mi",
+          "desc": "Winamp-specific configuration group accessors (WinampConfig, WinampConfigGroup)."
+        },
+        {
+          "name": "lib/application.mi",
+          "desc": "Application paths and runtime metadata (Application)."
+        },
+        {
+          "name": "lib/exd.mi",
+          "desc": "Extended Wasabi UI controls (Edit, DropDownList, CheckBox, TreeItem, GuiTree, Browser)."
+        }
+      ]
+    },
+    {
+      "id": "Global",
+      "title": "Global Variables & Types",
+      "kind": "Declaration",
+      "summary": "Declares script-wide variables that persist across event callbacks. Always declare UI widget handles as Global so System.onScriptLoaded() can bind them and event handlers like myBtn.onLeftClick() can access them.",
+      "syntax": "Global <Type> <name>[, <name2>];",
+      "example": "Global Group mainGroup;\nGlobal Button eqMax, eqFlat, eqMin;\nGlobal Int isOpen;\nGlobal String lastTitle;",
+      "items": [
+        {
+          "name": "Global <Class> name;",
+          "desc": "Script-wide object handle (e.g. Button, Slider, Text, Group, Timer, Layer)."
+        },
+        {
+          "name": "Int / Float / Double / Boolean / String",
+          "desc": "Built-in primitive types (case-insensitive in MAKI: int or Int both work)."
+        },
+        {
+          "name": "Local variables",
+          "desc": "Variables declared inside a function or event block without Global exist only for that call."
+        }
+      ]
+    },
+    {
+      "id": "Function",
+      "title": "Function Declarations & Definitions",
+      "kind": "Declaration",
+      "summary": "Declares helper functions inside a MAKI script. In standard MAKI (mc.exe and walkit's compiler), forward-declare a function prototype with Function before calling it, then write the body below.",
+      "syntax": "Function [ReturnType] name(Type arg1, Type arg2);",
+      "example": "Function setAllBands(Int value);\n\nsetAllBands(Int value) {\n  for (Int i = 0; i < 10; i++) {\n    System.setEqBand(i, value);\n  }\n}",
+      "items": [
+        {
+          "name": "Function name(params);",
+          "desc": "Forward prototype for a void helper function."
+        },
+        {
+          "name": "Function Int name(params);",
+          "desc": "Forward prototype for a function returning a value (Int, String, Float, Object, etc.)."
+        },
+        {
+          "name": "return expr;",
+          "desc": "Returns a value from a function or exits early."
+        }
+      ]
+    },
+    {
+      "id": "Events",
+      "title": "Event Handlers & Lifecycle",
+      "kind": "Syntax",
+      "summary": "MAKI scripts are event-driven. Bind handlers using object.onEventName(params) { ... }. System.onScriptLoaded() runs once when the layout loads and is where you look up XML widgets with findObject().",
+      "syntax": "<object>.<onEvent>(<params>) { ... }",
+      "example": "System.onScriptLoaded() {\n  Group g = System.getScriptGroup();\n  eqBtn = g.findObject(\"eq.max\");\n}\n\neqBtn.onLeftClick() {\n  System.setEqBand(0, 127);\n}",
+      "items": [
+        {
+          "name": "System.onScriptLoaded()",
+          "desc": "Runs once when the script attaches to its XML <group> or <layout>."
+        },
+        {
+          "name": "System.onScriptUnloading()",
+          "desc": "Runs when the skin unloads; clean up timers or save state here."
+        },
+        {
+          "name": "complete;",
+          "desc": "Marks a handled event complete in MAKI callbacks."
+        }
+      ]
+    },
+    {
+      "id": "#define",
+      "title": "Preprocessor (#define, #ifdef, #ifndef)",
+      "kind": "Directive",
+      "summary": "Compile-time macros and conditional compilation directives processed before MAKI bytecode generation.",
+      "syntax": "#define NAME value\n#ifdef NAME ... #else ... #endif",
+      "example": "#define MAX_BANDS 10\n#ifndef DEBUG\n#define DEBUG 0\n#endif",
+      "items": [
+        {
+          "name": "#define NAME value",
+          "desc": "Defines a compile-time constant or macro."
+        },
+        {
+          "name": "#ifdef / #ifndef",
+          "desc": "Conditionally includes code if a macro is (or is not) defined."
+        },
+        {
+          "name": "#else / #endif",
+          "desc": "Closes or branches a conditional preprocessor block."
+        }
+      ]
+    }
+  ],
   "classes": [
     {
       "name": "Object",
