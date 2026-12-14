@@ -690,10 +690,7 @@ impl SkinProject {
                     return true;
                 }
             }
-            if !norm.contains('/') && file_basenames.contains(norm) {
-                return true;
-            }
-            false
+            !norm.contains('/') && file_basenames.contains(norm)
         };
 
         for (path, bytes) in &self.files {
