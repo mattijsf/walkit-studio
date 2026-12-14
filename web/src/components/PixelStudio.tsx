@@ -776,9 +776,9 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
           {info.width}×{info.height} px
         </span>
 
-        {/* 1x / @2x HiDPI Layer Controls */}
+        {/* 1x / @2x HiDPI Layer Controls (@2x is a walkit-only feature) */}
         {!summary.is_classic && (
-          <div className="flex items-center gap-1 bg-[#0b0e14] border border-[#222a3a] rounded-md p-0.5 text-[11px]">
+          <div className="flex items-center gap-1 bg-[#0b0e14] border border-[#222a3a] rounded-md p-0.5 text-[11px] shrink-0">
             <button
               type="button"
               onClick={() => onSelectImagePath(info.base_1x_path)}
@@ -787,7 +787,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                   ? "bg-[#1b2938] text-sky-300"
                   : "text-slate-500 hover:text-slate-200"
               }`}
-              title="Edit 1x base bitmap"
+              title="Edit 1x base bitmap (loaded by both Winamp 5 and walkit)"
             >
               1x
             </button>
@@ -801,7 +801,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                       ? "bg-[#1a3330] text-[#5ce0b8]"
                       : "text-slate-500 hover:text-slate-200"
                   }`}
-                  title={`Edit @2x HiDPI asset (${info.hi_dpi_path})`}
+                  title={`Walkit-only feature: edit @2x HiDPI asset (${info.hi_dpi_path}). Winamp 5 ignores @2x files and uses the 1x fallback.`}
                 >
                   @2x
                 </button>
@@ -814,7 +814,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                     setReloadNonce((n) => n + 1);
                     onNotify("Downsampled @2x -> 1x cleanly");
                   }}
-                  title="Sync 1x from @2x (area-averaged downsample)"
+                  title="Sync 1x fallback from walkit-only @2x asset (area-averaged downsample for Winamp 5 and 1x displays)"
                   className="px-1.5 py-0.5 rounded text-slate-400 hover:text-[#5ce0b8] hover:bg-[#17202e]"
                 >
                   2x→1x
@@ -829,7 +829,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                     setReloadNonce((n) => n + 1);
                     onNotify("Removed @2x companion");
                   }}
-                  title="Remove @2x companion file"
+                  title="Remove walkit-only @2x companion file (keeps 1x base)"
                   className="p-0.5 rounded text-slate-500 hover:text-rose-300"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -843,9 +843,9 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
                   onSummaryChange(next);
                   if (info.hi_dpi_path) onSelectImagePath(info.hi_dpi_path);
                   setReloadNonce((n) => n + 1);
-                  onNotify("Generated @2x HiDPI companion");
+                  onNotify("Generated @2x HiDPI companion (walkit-only)");
                 }}
-                title="Create a @2x HiDPI companion (2x upscale)"
+                title="Walkit-only feature: create a @2x HiDPI companion (2x upscale). Winamp 5 ignores @2x files and uses the 1x fallback."
                 className="px-2 py-0.5 rounded text-teal-300 hover:bg-[#162d2a] flex items-center gap-1"
               >
                 <Sparkles className="w-3 h-3" />
@@ -853,6 +853,15 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
               </button>
             )}
           </div>
+        )}
+
+        {!summary.is_classic && info.is_hi_dpi && (
+          <span
+            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30 whitespace-nowrap shrink-0"
+            title="@2x HiDPI assets are a walkit-only feature. Winamp 5 ignores @2x files and renders the 1x fallback."
+          >
+            Walkit only
+          </span>
         )}
 
         {divergenceWarn && (

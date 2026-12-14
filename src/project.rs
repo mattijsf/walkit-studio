@@ -2478,7 +2478,7 @@ pub struct TemplateEntry {
 pub const TEMPLATES: &[TemplateEntry] = &[
     TemplateEntry {
         id: "starter_2x",
-        label: "Studio Starter (Modern + @2x)",
+        label: "Studio Starter (Modern + walkit @2x)",
     },
     TemplateEntry {
         id: "walkit_modern",

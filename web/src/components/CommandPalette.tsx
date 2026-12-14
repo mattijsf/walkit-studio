@@ -125,7 +125,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       list.push({
         id: `file:${f.path}`,
         label: f.path,
-        sublabel: f.has_hi_dpi ? `${f.kind} (1x + @2x)` : f.kind,
+        sublabel: f.has_hi_dpi ? `${f.kind} (1x + walkit @2x)` : f.kind,
         group: "Project Files",
         icon:
           f.kind === "image" ? (

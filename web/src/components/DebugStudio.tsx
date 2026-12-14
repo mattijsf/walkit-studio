@@ -514,7 +514,10 @@ export const DebugStudio: React.FC<DebugStudioProps> = ({
                       <span className="truncate flex-1">{cmd.summary}</span>
 
                       {cmd.bitmap_file_2x && (
-                        <span className="text-[9.5px] px-1 rounded bg-teal-500/20 text-teal-300 shrink-0">
+                        <span
+                          className="text-[9.5px] px-1 rounded bg-teal-500/20 text-teal-300 shrink-0"
+                          title={`Walkit-only @2x HiDPI asset: ${cmd.bitmap_file_2x} (Winamp 5 uses 1x)`}
+                        >
                           @2x
                         </span>
                       )}

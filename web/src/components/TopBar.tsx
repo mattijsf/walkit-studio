@@ -73,7 +73,7 @@ const MODE_TABS: {
     label: "Paint",
     shortcut: "2",
     icon: Paintbrush,
-    tip: "Zone-aware pixel art & sprite sheet studio, 1x/@2x, Region Maker & cursors (Alt+2)",
+    tip: "Zone-aware pixel art & sprite sheet studio, 1x / walkit-only @2x, Region Maker & cursors (Alt+2)",
   },
   {
     id: "code",

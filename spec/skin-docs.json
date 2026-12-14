@@ -2832,7 +2832,7 @@
       "maki_class": "",
       "category": "Resources",
       "doc_url": "/walkit/skinning/modern/xml-reference/#elements-elements",
-      "summary": "Declares a named image or sprite-sheet crop inside <elements>. walkit automatically pairs name@2x.png at scale > 1 (always keep the 1× fallback for Winamp 5).",
+      "summary": "Declares a named image or sprite-sheet crop inside <elements>. Walkit-only extension: walkit automatically pairs name@2x.png at scale > 1 (Winamp 5 ignores @2x, so always keep the 1× fallback).",
       "attrs": [
         {
           "name": "id",
@@ -2857,7 +2857,7 @@
       ],
       "example": "<bitmap id=\"btn.play\" file=\"images/buttons.png\" x=\"24\" y=\"0\" w=\"24\" h=\"18\" gammagroup=\"Buttons\" />",
       "tips": [
-        "Keep x, y, w, h in 1× logical pixels even when shipping a @2x PNG; walkit scales the crop automatically."
+        "Walkit-only: keep x, y, w, h in 1× logical pixels when shipping a @2x PNG; walkit scales the crop automatically while Winamp 5 loads the 1× fallback."
       ]
     },
     {

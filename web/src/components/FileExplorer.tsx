@@ -618,7 +618,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                                 {f.has_hi_dpi && (
                                   <span
                                     className="text-[9.5px] font-mono-code font-semibold px-1 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 shrink-0"
-                                    title={`Has @2x HiDPI companion: ${f.hi_dpi_path}`}
+                                    title={`Walkit-only @2x HiDPI companion: ${f.hi_dpi_path} (Winamp 5 ignores @2x and uses 1x)`}
                                   >
                                     2x
                                   </span>

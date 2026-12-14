@@ -735,13 +735,13 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
           {!compact && <span>Bounds</span>}
         </button>
 
-        {/* Density 1x / 2x (Modern skins) */}
+        {/* Density 1x / 2x (Modern skins; 2x is walkit-only) */}
         {!summary.is_classic && (
           <div className="flex items-center bg-[#0b0e14] border border-[#222a3a] rounded-md p-0.5 text-[11px] font-mono-code">
             <button
               type="button"
               onClick={() => onDensityChange(1)}
-              title="Render skin at 1x standard density"
+              title="Render skin at 1x standard density (used by Winamp 5 and 1x displays)"
               className={`px-1.5 py-0.5 rounded ${
                 densityScale === 1
                   ? "bg-[#1b2938] text-sky-300"
@@ -753,14 +753,19 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
             <button
               type="button"
               onClick={() => onDensityChange(2)}
-              title="Render skin at 2x HiDPI density (uses @2x assets where available)"
-              className={`px-1.5 py-0.5 rounded ${
+              title="Walkit-only feature: render skin at 2x HiDPI density using @2x assets where available (Winamp 5 ignores @2x and uses 1x)"
+              className={`px-1.5 py-0.5 rounded flex items-center gap-1 ${
                 densityScale === 2
                   ? "bg-[#1a3330] text-[#5ce0b8]"
                   : "text-slate-500 hover:text-slate-300"
               }`}
             >
-              2x
+              <span>2x</span>
+              {!compact && (
+                <span className="hidden sm:inline text-[9px] font-sans uppercase tracking-wide opacity-75">
+                  walkit
+                </span>
+              )}
             </button>
           </div>
         )}
