@@ -201,6 +201,14 @@ export function downloadBytes(filename: string, bytes: Uint8Array): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export const IS_MAC =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+
+export const ALT_KEY = IS_MAC ? "⌥" : "Alt";
+export const ALT_KEY_NAME = IS_MAC ? "Option (⌥)" : "Alt";
+export const MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (!text) return false;
   try {

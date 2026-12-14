@@ -43,6 +43,7 @@ import { cpp } from "@codemirror/lang-cpp";
 import { tags as t } from "@lezer/highlight";
 import { AlertCircle, BookOpen, Code2, Cpu, FilePlus2, Lock, Play, Sparkles, X } from "lucide-react";
 
+import { MOD_KEY } from "../lib/session";
 import type { StudioClient } from "../lib/engine";
 import type { ProjectSummary } from "../types/studio";
 
@@ -1047,7 +1048,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
             <button
               type="button"
               onClick={() => applyAndRebuild(true)}
-              title="Save file, compile MAKI scripts, and rebuild live skin (Cmd+S / Cmd+Enter)"
+              title={`Save file, compile MAKI scripts, and rebuild live skin (${MOD_KEY}+S / ${MOD_KEY}+Enter)`}
               className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1a433b] hover:bg-[#22584d] border border-[#368875] text-[#e6fff7] text-[11.5px] font-medium"
             >
               <Play className="w-3 h-3" />
@@ -1211,8 +1212,8 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
             Ln {cursorPos.line}, Col {cursorPos.col}
           </span>
           <span>Ctrl+Space: Autocomplete</span>
-          <span>⌘/Ctrl+Click: Go to Ref</span>
-          <span>⌘S: Apply &amp; Run</span>
+          <span>{MOD_KEY}+Click: Go to Ref</span>
+          <span>{MOD_KEY}+S: Apply &amp; Run</span>
         </div>
       </div>
     </div>

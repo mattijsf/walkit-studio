@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ObjectInspection, ProjectSummary } from "../types/studio";
-import { copyToClipboard } from "../lib/session";
+import { ALT_KEY_NAME, copyToClipboard } from "../lib/session";
 
 interface InspectorPanelProps {
   summary: ProjectSummary;
@@ -96,7 +96,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <p className="text-[11.5px] text-slate-500 leading-relaxed">
               Use <strong className="text-slate-300">Pick</strong> mode, hold{" "}
               <kbd className="font-mono-code px-1 py-0.5 rounded bg-[#182030] text-slate-300">
-                Alt
+                {ALT_KEY_NAME}
               </kbd>{" "}
               while hovering the live player, or click any node in the{" "}
               <strong className="text-slate-300">Layers</strong> tree.

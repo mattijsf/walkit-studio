@@ -584,17 +584,17 @@ export const App: React.FC = () => {
           }
         }
       }
-      if (e.altKey && !e.metaKey && !e.ctrlKey) {
-        if (e.key === "1") {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && !inEditable) {
+        if (e.code === "Digit1" || e.key === "1") {
           e.preventDefault();
           setMode("stage");
-        } else if (e.key === "2") {
+        } else if (e.code === "Digit2" || e.key === "2") {
           e.preventDefault();
           setMode("paint");
-        } else if (e.key === "3") {
+        } else if (e.code === "Digit3" || e.key === "3") {
           e.preventDefault();
           setMode("code");
-        } else if (e.key === "4") {
+        } else if (e.code === "Digit4" || e.key === "4") {
           e.preventDefault();
           setMode("debug");
         }

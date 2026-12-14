@@ -22,7 +22,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
-import { copyToClipboard } from "../lib/session";
+import { MOD_KEY, copyToClipboard } from "../lib/session";
 import { useViewportGestures } from "../lib/useViewportGestures";
 import type {
   ContainerInfo,
@@ -206,11 +206,17 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       if (e.code === "Space") setSpacePanning(false);
       if (e.key === "Alt") setAltInspect(false);
     };
+    const onBlur = () => {
+      setSpacePanning(false);
+      setAltInspect(false);
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
     };
   }, []);
 
@@ -856,7 +862,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(16, Number((z * 1.25).toFixed(2))))}
-              title="Zoom in (or pinch / Cmd+scroll)"
+              title={`Zoom in (or pinch / ${MOD_KEY}+scroll)`}
               aria-label="Zoom in"
               className="p-0.5 text-slate-400 hover:text-slate-100"
             >
@@ -936,7 +942,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
             <Hand className="w-3 h-3 text-slate-500" />
             <span>Space+Drag to pan</span>
             <span className="text-slate-600">·</span>
-            <span>Pinch / ⌘+Scroll to zoom</span>
+            <span>Pinch / {MOD_KEY}+Scroll to zoom</span>
             <span className="text-slate-600">·</span>
             <span>Right/Middle-click any widget for actions</span>
           </div>

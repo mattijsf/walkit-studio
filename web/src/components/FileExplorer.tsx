@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
+import { MOD_KEY } from "../lib/session";
 import type {
   FileEntry,
   ProjectSummary,
@@ -333,8 +334,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
               onClick={onUndoProject}
               title={
                 summary.undo_project_label
-                  ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
-                  : "Undo file change (Cmd+Z)"
+                  ? `Undo: ${summary.undo_project_label} (${MOD_KEY}+Z)`
+                  : `Undo file change (${MOD_KEY}+Z)`
               }
               className="p-1 rounded hover:bg-[#1c2332] text-slate-400 hover:text-slate-100 disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >
@@ -346,8 +347,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
               onClick={onRedoProject}
               title={
                 summary.redo_project_label
-                  ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
-                  : "Redo file change (Cmd+Shift+Z)"
+                  ? `Redo: ${summary.redo_project_label} (${MOD_KEY}+Shift+Z)`
+                  : `Redo file change (${MOD_KEY}+Shift+Z)`
               }
               className="p-1 rounded hover:bg-[#1c2332] text-slate-400 hover:text-slate-100 disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >

@@ -23,6 +23,7 @@ import {
   Square,
   Volume2,
 } from "lucide-react";
+import { ALT_KEY, MOD_KEY } from "../lib/session";
 import type { PlayerState, ProjectSummary, StudioMode, TemplateEntry } from "../types/studio";
 
 interface TopBarProps {
@@ -66,28 +67,28 @@ const MODE_TABS: {
     label: "Stage",
     shortcut: "1",
     icon: Layers,
-    tip: "Infinite interactive live skin stage & visual element inspector (Alt+1)",
+    tip: `Infinite interactive live skin stage & visual element inspector (${ALT_KEY}+1)`,
   },
   {
     id: "paint",
     label: "Paint",
     shortcut: "2",
     icon: Paintbrush,
-    tip: "Zone-aware pixel art & sprite sheet studio, 1x / walkit-only @2x, Region Maker & cursors (Alt+2)",
+    tip: `Zone-aware pixel art & sprite sheet studio, 1x / walkit-only @2x, Region Maker & cursors (${ALT_KEY}+2)`,
   },
   {
     id: "code",
     label: "Code",
     shortcut: "3",
     icon: Code2,
-    tip: "CodeMirror 6 IDE for XML, MAKI scripts, viscolor.txt, pledit.txt & region.txt (Alt+3)",
+    tip: `CodeMirror 6 IDE for XML, MAKI scripts, viscolor.txt, pledit.txt & region.txt (${ALT_KEY}+3)`,
   },
   {
     id: "debug",
     label: "Debug",
     shortcut: "4",
     icon: Bug,
-    tip: "Validator, frame Draw List highlighter, MAKI bytecode disassembler & console (Alt+4)",
+    tip: `Validator, frame Draw List highlighter, MAKI bytecode disassembler & console (${ALT_KEY}+4)`,
   },
 ];
 
@@ -458,7 +459,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          title="Open Command Palette (Cmd+K / Ctrl+K)"
+          title={`Open Command Palette (${MOD_KEY}+K)`}
           className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md bg-[#0b0e14] border border-[#242c3c] hover:border-[#394861] text-slate-400 hover:text-slate-200 text-[11.5px] transition-colors"
         >
           <Command className="w-3 h-3" />
@@ -536,7 +537,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onRebuild}
-          title="Compile MAKI scripts and rebuild live skin (Cmd+S)"
+          title={`Compile MAKI scripts and rebuild live skin (${MOD_KEY}+S)`}
           className="hidden sm:inline-flex p-1.5 rounded-md bg-[#171c27] hover:bg-[#202736] border border-[#2a3345] text-slate-300 hover:text-[#4ae3b5] transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />

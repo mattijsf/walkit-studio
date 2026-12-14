@@ -30,6 +30,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
+import { ALT_KEY, MOD_KEY } from "../lib/session";
 import { copyToClipboard } from "../lib/session";
 import { useViewportGestures } from "../lib/useViewportGestures";
 import type { ImageInfo, ProjectSummary, SpriteZone } from "../types/studio";
@@ -883,12 +884,12 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
             onClick={handleUndo}
             title={
               preferProjectUndo && summary.undo_project_label
-                ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
+                ? `Undo: ${summary.undo_project_label} (${MOD_KEY}+Z)`
                 : undoCount > 0
-                  ? "Undo stroke (Cmd+Z)"
+                  ? `Undo stroke (${MOD_KEY}+Z)`
                   : summary.undo_project_label
-                    ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
-                    : "Undo (Cmd+Z)"
+                    ? `Undo: ${summary.undo_project_label} (${MOD_KEY}+Z)`
+                    : `Undo (${MOD_KEY}+Z)`
             }
             className="p-1 rounded hover:bg-[#1d2535] text-slate-300 disabled:opacity-30"
           >
@@ -900,12 +901,12 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
             onClick={handleRedo}
             title={
               preferProjectUndo && summary.redo_project_label
-                ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
+                ? `Redo: ${summary.redo_project_label} (${MOD_KEY}+Shift+Z)`
                 : redoCount > 0
-                  ? "Redo stroke (Cmd+Shift+Z)"
+                  ? `Redo stroke (${MOD_KEY}+Shift+Z)`
                   : summary.redo_project_label
-                    ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
-                    : "Redo (Cmd+Shift+Z)"
+                    ? `Redo: ${summary.redo_project_label} (${MOD_KEY}+Shift+Z)`
+                    : `Redo (${MOD_KEY}+Shift+Z)`
             }
             className="p-1 rounded hover:bg-[#1d2535] text-slate-300 disabled:opacity-30"
           >
@@ -1640,7 +1641,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
               </div>
             ) : (
               <span className="text-slate-500 truncate min-w-0">
-                Alt+Click: pick color · Space+Drag: pan · Pinch / ⌘+Scroll: zoom
+                {ALT_KEY}+Click: pick color · Space+Drag: pan · Pinch / {MOD_KEY}+Scroll: zoom
               </span>
             )}
 
