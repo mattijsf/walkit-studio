@@ -50,6 +50,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { ThemeEditorModal } from "./components/ThemeEditorModal";
 import { DocsModal } from "./components/DocsModal";
 import { OpenUrlModal } from "./components/OpenUrlModal";
+import { ConfirmDialog, type ConfirmDialogRequest } from "./components/ConfirmDialog";
 
 function pickDefaultTextFile(summary: ProjectSummary): string {
   const names = summary.files.map((f) => f.path);
@@ -178,6 +179,7 @@ export const App: React.FC = () => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [themeEditorOpen, setThemeEditorOpen] = useState(false);
   const [urlModalOpen, setUrlModalOpen] = useState(false);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmDialogRequest | null>(null);
   const [docsModal, setDocsModal] = useState<{
     open: boolean;
     tab: "xml" | "maki" | "classic" | "cursors";
@@ -197,6 +199,7 @@ export const App: React.FC = () => {
   const saveTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const sourceKeyRef = useRef<string>("default");
+  const hasEditsRef = useRef(false);
   const sessionReadyRef = useRef(false);
   const pendingSaveRef = useRef(false);
   const sessionSnapshotRef = useRef<{
@@ -275,7 +278,8 @@ export const App: React.FC = () => {
           override?.activeFile ?? snap.activeFile,
           bytes,
           override?.sourceKey ?? sourceKeyRef.current,
-          override?.editorState ?? snap.editorState
+          override?.editorState ?? snap.editorState,
+          hasEditsRef.current
         );
         setSaveLabel("Saved");
       } catch {
@@ -404,6 +408,7 @@ export const App: React.FC = () => {
             if (canRestoreSaved && saved) {
               restoredFromSession = true;
               restoredEditorState = saved.editorState;
+              hasEditsRef.current = !!saved.hasEdits;
               resolvedSourceKey = saved.sourceKey || launchSourceKey || "default";
               setBootStatus(`Restoring previous session (${saved.name})...`);
               skinName = saved.name;
@@ -541,6 +546,7 @@ export const App: React.FC = () => {
 
         // Immediately record fresh launches in IndexedDB with their sourceKey so a reload preserves edits
         if (!restoredFromSession) {
+          hasEditsRef.current = !!(fileContent && targetFile);
           const initialActive =
             resolvedMode === "paint" ? initialCursor || initialPaint : initialCode || initialPaint;
           void flushSessionSave({
@@ -744,6 +750,51 @@ export const App: React.FC = () => {
     [summary, isMobile]
   );
 
+  const confirmIfEdited = useCallback(
+    (
+      title: string,
+      description: string,
+      confirmLabel: string,
+      onConfirm: () => void | Promise<void>
+    ) => {
+      if (!hasEditsRef.current) {
+        void onConfirm();
+        return;
+      }
+      setConfirmRequest({
+        title,
+        description,
+        confirmLabel,
+        tone: "danger",
+        showBackup: true,
+        onConfirm,
+      });
+    },
+    []
+  );
+
+  const loadTemplateWithConfirm = useCallback(
+    (id: string) => {
+      if (!client || !summary) return;
+      const tplLabel = templates.find((t) => t.id === id)?.label || id;
+      confirmIfEdited(
+        `Replace "${summary.name}"?`,
+        `Loading template "${tplLabel}" will replace your current project and discard unsaved edits.`,
+        "Replace Project",
+        () => {
+          hasEditsRef.current = false;
+          sourceKeyRef.current = `template:${id}`;
+          clearLaunchQueryParams();
+          setCurrentTemplate(id);
+          const next = client.loadTemplate(id);
+          syncProjectState(client, next, true);
+          notify(`Loaded template "${id}"`);
+        }
+      );
+    },
+    [client, summary, templates, confirmIfEdited, syncProjectState, notify]
+  );
+
   // Upload or drop files (archive OR individual assets)
   const handleFilesDropOrUpload = useCallback(
     async (files: FileList | File[]) => {
@@ -753,16 +804,25 @@ export const App: React.FC = () => {
 
       // Single archive (.wsz / .wal / .zip) replaces project
       if (arr.length === 1 && /\.(wsz|wal|zip)$/i.test(arr[0].name)) {
-        const buf = new Uint8Array(await arr[0].arrayBuffer());
-        try {
-          sourceKeyRef.current = `local:${arr[0].name}`;
-          clearLaunchQueryParams();
-          const next = client.loadArchive(arr[0].name, buf);
-          syncProjectState(client, next, true);
-          notify(`Loaded ${arr[0].name}`);
-        } catch (e) {
-          notify(`Failed to load archive: ${String(e)}`);
-        }
+        const archiveFile = arr[0];
+        const buf = new Uint8Array(await archiveFile.arrayBuffer());
+        confirmIfEdited(
+          `Replace "${summary.name}"?`,
+          `Opening "${archiveFile.name}" will replace your current project and discard unsaved edits.`,
+          "Replace Project",
+          () => {
+            try {
+              hasEditsRef.current = false;
+              sourceKeyRef.current = `local:${archiveFile.name}`;
+              clearLaunchQueryParams();
+              const next = client.loadArchive(archiveFile.name, buf);
+              syncProjectState(client, next, true);
+              notify(`Loaded ${archiveFile.name}`);
+            } catch (e) {
+              notify(`Failed to load archive: ${String(e)}`);
+            }
+          }
+        );
         return;
       }
 
@@ -774,18 +834,19 @@ export const App: React.FC = () => {
         lastSummary = client.writeBytes(f.name, buf, false);
         lastPath = f.name;
       }
+      hasEditsRef.current = true;
       lastSummary = client.rebuild();
       syncProjectState(client, lastSummary, false);
       setPreferProjectUndo(true);
       if (lastPath) openFile(lastPath);
       notify(`Imported ${arr.length} file${arr.length > 1 ? "s" : ""}`);
     },
-    [client, summary, syncProjectState, openFile, notify]
+    [client, summary, confirmIfEdited, syncProjectState, openFile, notify]
   );
 
   const handleLoadRemoteUrl = useCallback(
     async (url: string, friendlyName?: string) => {
-      if (!client) return;
+      if (!client || !summary) return;
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} ${res.statusText} fetching ${url}`);
@@ -794,13 +855,29 @@ export const App: React.FC = () => {
       const cleanPath = url.split("?")[0].split("#")[0];
       const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
       const name = friendlyName || decodeURIComponent(seg || "skin.wal");
-      sourceKeyRef.current = `url:${url}`;
-      clearLaunchQueryParams();
-      const next = client.loadArchive(name, buf);
-      syncProjectState(client, next, true);
-      notify(`Loaded ${name}`);
+      const applyArchive = () => {
+        hasEditsRef.current = false;
+        sourceKeyRef.current = `url:${url}`;
+        clearLaunchQueryParams();
+        const next = client.loadArchive(name, buf);
+        syncProjectState(client, next, true);
+        notify(`Loaded ${name}`);
+      };
+      if (hasEditsRef.current) {
+        setUrlModalOpen(false);
+        setConfirmRequest({
+          title: `Replace "${summary.name}"?`,
+          description: `Opening "${name}" from URL will replace your current project and discard unsaved edits.`,
+          confirmLabel: "Replace Project",
+          tone: "danger",
+          showBackup: true,
+          onConfirm: applyArchive,
+        });
+      } else {
+        applyArchive();
+      }
     },
-    [client, syncProjectState, notify]
+    [client, summary, syncProjectState, notify]
   );
 
   // Panel drag resizing helpers
@@ -937,14 +1014,7 @@ export const App: React.FC = () => {
         mode={mode}
         onModeChange={setMode}
         templates={templates}
-        onSelectTemplate={(id) => {
-          sourceKeyRef.current = `template:${id}`;
-          clearLaunchQueryParams();
-          setCurrentTemplate(id);
-          const next = client.loadTemplate(id);
-          syncProjectState(client, next, true);
-          notify(`Loaded template "${id}"`);
-        }}
+        onSelectTemplate={loadTemplateWithConfirm}
         onOpenArchiveFile={() => archiveInputRef.current?.click()}
         onOpenUrl={() => setUrlModalOpen(true)}
         onExport={() => {
@@ -962,6 +1032,7 @@ export const App: React.FC = () => {
           notify(next.build_error ? "Build error - see Debug tab" : "Skin rebuilt cleanly");
         }}
         onRenameProject={(name) => {
+          hasEditsRef.current = true;
           client.setProjectName(name);
           syncProjectState(client, client.summary(), false);
         }}
@@ -1049,6 +1120,7 @@ export const App: React.FC = () => {
                 }}
                 onCreateFile={(path) => {
                   try {
+                    hasEditsRef.current = true;
                     const next = client.createFile(path);
                     syncProjectState(client, next, false);
                     setPreferProjectUndo(true);
@@ -1060,6 +1132,7 @@ export const App: React.FC = () => {
                 }}
                 onRenameFile={(oldPath, newPath) => {
                   try {
+                    hasEditsRef.current = true;
                     const next = client.renameFile(oldPath, newPath);
                     syncProjectState(client, next, false);
                     setPreferProjectUndo(true);
@@ -1075,6 +1148,7 @@ export const App: React.FC = () => {
                   }
                 }}
                 onDeleteFile={(path, includeHiDpi) => {
+                  hasEditsRef.current = true;
                   const next = client.deleteFile(path, includeHiDpi);
                   syncProjectState(client, next, false);
                   setPreferProjectUndo(true);
@@ -1174,7 +1248,10 @@ export const App: React.FC = () => {
                 client={client}
                 summary={summary}
                 activePath={activeCursorFile}
-                onSummaryChange={(next) => syncProjectState(client, next, false)}
+                onSummaryChange={(next) => {
+                  hasEditsRef.current = true;
+                  syncProjectState(client, next, false);
+                }}
                 onNotify={notify}
               />
             ) : (
@@ -1194,12 +1271,14 @@ export const App: React.FC = () => {
                   setActivePaintLockZone(false);
                 }}
                 onSummaryChange={(next) => {
+                  hasEditsRef.current = true;
                   syncProjectState(client, next, false);
                   if (next.undo_project_label !== summary.undo_project_label) {
                     setPreferProjectUndo(true);
                   }
                 }}
                 onLivePixelMutated={() => {
+                  hasEditsRef.current = true;
                   setPreferProjectUndo(false);
                   setFrameVersion((v) => v + 1);
                   scheduleSessionSave(400);
@@ -1233,8 +1312,14 @@ export const App: React.FC = () => {
                 });
               }}
               onOpenFile={openFile}
-              onSummaryChange={(next) => syncProjectState(client, next, false)}
-              onTextMutated={() => scheduleSessionSave(350)}
+              onSummaryChange={(next) => {
+                hasEditsRef.current = true;
+                syncProjectState(client, next, false);
+              }}
+              onTextMutated={() => {
+                hasEditsRef.current = true;
+                scheduleSessionSave(350);
+              }}
               onOpenDocsTarget={(kind, target, zoneId) =>
                 setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
               }
@@ -1461,17 +1546,27 @@ export const App: React.FC = () => {
           </span>
           <button
             type="button"
-            onClick={async () => {
-              await clearSession();
-              sourceKeyRef.current = "default";
-              clearLaunchQueryParams();
-              setCurrentTemplate("starter_2x");
-              const next = client.loadTemplate("starter_2x");
-              syncProjectState(client, next, true);
-              notify("Cleared saved session and loaded starter template");
+            onClick={() => {
+              setConfirmRequest({
+                title: "Reset Studio Session?",
+                description: `This will permanently discard "${summary.name}" and clear your auto-saved browser session, returning to the default starter template.`,
+                confirmLabel: "Reset & Discard",
+                tone: "danger",
+                showBackup: true,
+                onConfirm: async () => {
+                  await clearSession();
+                  hasEditsRef.current = false;
+                  sourceKeyRef.current = "default";
+                  clearLaunchQueryParams();
+                  setCurrentTemplate("starter_2x");
+                  const next = client.loadTemplate("starter_2x");
+                  syncProjectState(client, next, true);
+                  notify("Cleared saved session and loaded starter template");
+                },
+              });
             }}
-            title="Clear IndexedDB auto-saved session and reset to starter template"
-            className="flex items-center gap-1 text-slate-500 hover:text-slate-200"
+            title="Reset project and clear saved session (cannot be undone)"
+            className="flex items-center gap-1 text-slate-500 hover:text-rose-300 transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             <span className="hidden sm:inline">Reset</span>
@@ -1535,14 +1630,7 @@ export const App: React.FC = () => {
         summary={summary}
         templates={templates}
         onOpenFile={openFile}
-        onSelectTemplate={(id) => {
-          sourceKeyRef.current = `template:${id}`;
-          clearLaunchQueryParams();
-          setCurrentTemplate(id);
-          const next = client.loadTemplate(id);
-          syncProjectState(client, next, true);
-          notify(`Loaded template "${id}"`);
-        }}
+        onSelectTemplate={loadTemplateWithConfirm}
         onModeChange={setMode}
         onExport={() => {
           const bytes = client.exportArchive();
@@ -1565,6 +1653,7 @@ export const App: React.FC = () => {
         onClose={() => setThemeEditorOpen(false)}
         client={client}
         onSummaryChange={(next) => {
+          hasEditsRef.current = true;
           syncProjectState(client, next, false);
           setProjectRev((r) => r + 1);
           setPreferProjectUndo(true);
@@ -1586,6 +1675,21 @@ export const App: React.FC = () => {
         open={urlModalOpen}
         onClose={() => setUrlModalOpen(false)}
         onLoadUrl={handleLoadRemoteUrl}
+      />
+
+      <ConfirmDialog
+        request={confirmRequest}
+        exportFilename={summary.export_filename}
+        onExportBackup={() => {
+          try {
+            const bytes = client.exportArchive();
+            downloadBytes(summary.export_filename, bytes);
+            notify(`Exported backup ${summary.export_filename}`);
+          } catch (e) {
+            notify(`Backup export failed: ${String(e)}`);
+          }
+        }}
+        onCancel={() => setConfirmRequest(null)}
       />
     </div>
   );

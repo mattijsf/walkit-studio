@@ -25,6 +25,7 @@ export interface SavedSession {
   savedAt: number;
   sourceKey?: string;
   editorState?: SessionEditorState;
+  hasEdits?: boolean;
 }
 
 export interface StudioUiPrefs {
@@ -101,7 +102,8 @@ export async function saveSession(
   activeFile: string,
   zipBytes: Uint8Array,
   sourceKey?: string,
-  editorState?: SessionEditorState
+  editorState?: SessionEditorState,
+  hasEdits?: boolean
 ): Promise<void> {
   try {
     const db = await openSessionDb();
@@ -119,6 +121,7 @@ export async function saveSession(
           savedAt: Date.now(),
           sourceKey: sourceKey || "",
           editorState,
+          hasEdits: !!hasEdits,
         },
         SESSION_KEY
       );
