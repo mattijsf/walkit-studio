@@ -57,6 +57,7 @@ pub struct FileEntryDto {
     pub has_hi_dpi: bool,
     pub zone_count: usize,
     pub compat: Option<CompatNote>,
+    pub overridden_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -740,6 +741,20 @@ impl StudioCore {
                 } else {
                     None
                 };
+                let overridden_by = if lc.ends_with(".maki") {
+                    let m_lc = format!("{}.m", &lc[..lc.len() - 5]);
+                    if self.project.edited_sources.contains(&m_lc) {
+                        self.project
+                            .files
+                            .keys()
+                            .find(|k| k.to_ascii_lowercase() == m_lc)
+                            .cloned()
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
                 FileEntryDto {
                     path: path.clone(),
                     size: bytes.len(),
@@ -749,6 +764,7 @@ impl StudioCore {
                     has_hi_dpi: has_2x,
                     zone_count,
                     compat,
+                    overridden_by,
                 }
             })
             .collect::<Vec<_>>();

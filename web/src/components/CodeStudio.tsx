@@ -952,6 +952,10 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
 
   const isViscolor = activePath.toLowerCase().endsWith("viscolor.txt");
   const isCompiledMaki = activePath.toLowerCase().endsWith(".maki");
+  const activeFileEntry = summary.files.find(
+    (f) => f.path.toLowerCase() === activePath.toLowerCase()
+  );
+  const overriddenBy = activeFileEntry?.overridden_by ?? null;
   const matchingSourcePath = isCompiledMaki
     ? activePath.replace(/\.maki$/i, ".m")
     : "";
@@ -1082,9 +1086,11 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
           </div>
 
           <span className="text-slate-400 hidden lg:inline">
-            {makiViewMode === "decompiled"
-              ? "Reconstructed readable MAKI source (identifiers synthesized)."
-              : "Raw MAKI VM bytecode disassembly."}
+            {overriddenBy
+              ? `Overridden by edited ${overriddenBy} (preview & export compile .m).`
+              : makiViewMode === "decompiled"
+                ? "Reconstructed readable MAKI source (identifiers synthesized)."
+                : "Raw MAKI VM bytecode disassembly."}
           </span>
 
           <div className="ml-auto flex items-center gap-1.5">

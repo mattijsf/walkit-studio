@@ -531,7 +531,9 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                                 className={`group flex items-center gap-1 px-1.5 py-1 rounded-md cursor-pointer transition-colors ${
                                   isActive
                                     ? "bg-[#183833] text-[#6bf0c6] ring-1 ring-[#4ae3b5]/30"
-                                    : "text-slate-300 hover:bg-[#171d29] hover:text-slate-100"
+                                    : f.overridden_by
+                                      ? "text-slate-500 opacity-60 hover:opacity-85 hover:bg-[#171d29]"
+                                      : "text-slate-300 hover:bg-[#171d29] hover:text-slate-100"
                                 }`}
                               >
                                 {canExpand ? (
@@ -574,21 +576,35 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
                                   />
                                 ) : (
                                   <span
-                                    className="truncate flex-1 text-[12px] font-mono-code"
-                                    title={`${f.path} (${formatBytes(f.size)})`}
+                                    className={`truncate flex-1 text-[12px] font-mono-code ${
+                                      f.overridden_by ? "line-through decoration-slate-600" : ""
+                                    }`}
+                                    title={
+                                      f.overridden_by
+                                        ? `${f.path} (${formatBytes(f.size)}) - overridden by edited ${f.overridden_by}`
+                                        : `${f.path} (${formatBytes(f.size)})`
+                                    }
                                   >
                                     {f.path}
                                   </span>
                                 )}
 
-                                {f.path.toLowerCase().endsWith(".maki") && (
-                                  <span
-                                    className="text-[9px] font-mono-code px-1 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 group-hover:hidden"
-                                    title="Compiled MAKI bytecode (opens read-only disassembly)"
-                                  >
-                                    bin
-                                  </span>
-                                )}
+                                {f.path.toLowerCase().endsWith(".maki") &&
+                                  (f.overridden_by ? (
+                                    <span
+                                      className="text-[9px] font-mono-code px-1 rounded bg-slate-800 text-slate-400 border border-slate-700 shrink-0 group-hover:hidden"
+                                      title={`Overridden by edited ${f.overridden_by}: both preview and export compile the .m source`}
+                                    >
+                                      from .m
+                                    </span>
+                                  ) : (
+                                    <span
+                                      className="text-[9px] font-mono-code px-1 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 group-hover:hidden"
+                                      title="Compiled MAKI bytecode (opens decompiled .m / bytecode view)"
+                                    >
+                                      bin
+                                    </span>
+                                  ))}
 
                                 {f.compat && (
                                   <span

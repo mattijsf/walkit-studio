@@ -23,6 +23,7 @@ export interface FileEntry {
   has_hi_dpi: boolean;
   zone_count: number;
   compat: CompatNote | null;
+  overridden_by: string | null;
 }
 
 export interface ValidationIssue {
