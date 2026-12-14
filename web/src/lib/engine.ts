@@ -133,6 +133,8 @@ export interface RawWasmEngine {
 
   scripts_json(): string;
   disassemble_script(path: string): string;
+  decompile_script(path: string): string;
+  extract_maki_source(makiPath: string): string;
   draw_list_json(windowId: number): string;
   console_logs_json(): string;
   clear_console_logs(): void;
@@ -550,6 +552,17 @@ export class StudioClient {
 
   disassembleScript(path: string): string {
     return this.raw.disassemble_script(path);
+  }
+
+  decompileScript(path: string): string {
+    return this.raw.decompile_script(path);
+  }
+
+  extractMakiSource(makiPath: string): { path: string; summary: ProjectSummary } {
+    return JSON.parse(this.raw.extract_maki_source(makiPath)) as {
+      path: string;
+      summary: ProjectSummary;
+    };
   }
 
   drawList(windowId: number): DrawCmdInfo[] {

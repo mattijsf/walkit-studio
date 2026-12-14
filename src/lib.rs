@@ -22,6 +22,7 @@ pub mod cursor_decode;
 pub mod docs_db;
 pub mod engine;
 pub mod maki_compiler;
+pub mod maki_decompiler;
 pub mod project;
 pub mod renderer;
 
@@ -475,6 +476,19 @@ mod wasm_bridge {
 
         pub fn disassemble_script(&self, path: &str) -> String {
             self.core.disassemble_script(path)
+        }
+
+        pub fn decompile_script(&self, path: &str) -> String {
+            self.core.decompile_script(path)
+        }
+
+        pub fn extract_maki_source(&mut self, maki_path: &str) -> Result<String, JsValue> {
+            self.core
+                .extract_maki_source(maki_path)
+                .map(|(target, summary)| {
+                    to_json(&serde_json::json!({ "path": target, "summary": summary }))
+                })
+                .map_err(err_js)
         }
 
         pub fn draw_list_json(&mut self, window_id: usize) -> String {

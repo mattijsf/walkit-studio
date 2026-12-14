@@ -511,6 +511,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
 
   const [dirtyMap, setDirtyMap] = useState<Record<string, boolean>>({});
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
+  const [makiViewMode, setMakiViewMode] = useState<"decompiled" | "bytecode">("decompiled");
 
   activePathRef.current = activePath;
 
@@ -597,10 +598,12 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
   };
 
   const readContentForPath = useCallback(
-    (path: string) => {
+    (path: string, makiMode: "decompiled" | "bytecode" = "decompiled") => {
       if (!path) return "";
       if (path.toLowerCase().endsWith(".maki")) {
-        return client.disassembleScript(path);
+        return makiMode === "decompiled"
+          ? client.decompileScript(path)
+          : client.disassembleScript(path);
       }
       return client.readText(path) ?? "";
     },
@@ -918,11 +921,11 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
     };
   }, [client, applyAndRebuild, openColorPicker, readContentForPath]);
 
-  // Load text whenever activePath changes
+  // Load text whenever activePath, projectRev, or makiViewMode changes
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !activePath) return;
-    const text = readContentForPath(activePath);
+    const text = readContentForPath(activePath, makiViewMode);
     const isBinaryMaki = activePath.toLowerCase().endsWith(".maki");
     suppressRef.current = true;
     try {
@@ -945,7 +948,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
     } finally {
       suppressRef.current = false;
     }
-  }, [client, activePath, projectRev, jumpLine, readContentForPath]);
+  }, [client, activePath, projectRev, makiViewMode, jumpLine, readContentForPath]);
 
   const isViscolor = activePath.toLowerCase().endsWith("viscolor.txt");
   const isCompiledMaki = activePath.toLowerCase().endsWith(".maki");
@@ -1045,16 +1048,45 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         </div>
       </div>
 
-      {/* Compiled .maki Bytecode Banner (read-only disassembly) */}
+      {/* Compiled .maki Decompiled / Bytecode Banner (read-only) */}
       {isCompiledMaki && (
         <div className="px-3 py-1.5 bg-sky-500/10 border-b border-sky-500/30 flex flex-wrap items-center gap-2 text-[11.5px] shrink-0">
           <Cpu className="w-3.5 h-3.5 text-sky-400 shrink-0" />
           <span className="font-mono-code text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/35 flex items-center gap-1">
-            <Lock className="w-2.5 h-2.5" /> Read-Only Bytecode
+            <Lock className="w-2.5 h-2.5" /> Read-Only .maki
           </span>
-          <span className="text-slate-300">
-            Showing MAKI VM disassembly for compiled <code className="text-sky-200">{activePath}</code>.
+
+          <div className="flex items-center bg-[#0b0e14] border border-[#243248] rounded-md p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setMakiViewMode("decompiled")}
+              className={`px-2 py-0.5 rounded transition-colors ${
+                makiViewMode === "decompiled"
+                  ? "bg-[#1a3a35] text-[#6bf0c6] font-medium"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Decompiled .m
+            </button>
+            <button
+              type="button"
+              onClick={() => setMakiViewMode("bytecode")}
+              className={`px-2 py-0.5 rounded transition-colors ${
+                makiViewMode === "bytecode"
+                  ? "bg-[#1a2b40] text-sky-300 font-medium"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Bytecode
+            </button>
+          </div>
+
+          <span className="text-slate-400 hidden lg:inline">
+            {makiViewMode === "decompiled"
+              ? "Reconstructed readable MAKI source (identifiers synthesized)."
+              : "Raw MAKI VM bytecode disassembly."}
           </span>
+
           <div className="ml-auto flex items-center gap-1.5">
             {hasMatchingSource ? (
               <button
@@ -1069,18 +1101,19 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
                 type="button"
                 onClick={() => {
                   try {
-                    const next = client.createFile(matchingSourcePath);
-                    onSummaryChange(next);
-                    onOpenFile(matchingSourcePath);
-                    onNotify(`Created editable MAKI source ${matchingSourcePath}`);
+                    const res = client.extractMakiSource(activePath);
+                    onSummaryChange(res.summary);
+                    onOpenFile(res.path);
+                    onNotify(`Extracted editable MAKI source to ${res.path}`);
                   } catch (e) {
                     onNotify(String(e));
                   }
                 }}
-                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#1a2434] hover:bg-[#233146] border border-[#324563] text-sky-200 text-[11px]"
+                title="Decompile this .maki into an editable .m source file in the project"
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#1a433b] hover:bg-[#22584d] border border-[#368875] text-[#e6fff7] text-[11px] font-medium"
               >
                 <FilePlus2 className="w-3 h-3" />
-                <span>Create {matchingSourcePath}</span>
+                <span>Extract to {matchingSourcePath}</span>
               </button>
             )}
           </div>

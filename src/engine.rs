@@ -2427,6 +2427,47 @@ impl StudioCore {
         format!("// Script '{path}' not found in project.")
     }
 
+    pub fn decompile_script(&self, path: &str) -> String {
+        if let Some((_, bytes)) = self.find_file_bytes_ci(path) {
+            if path.to_ascii_lowercase().ends_with(".m") {
+                return String::from_utf8_lossy(bytes).into_owned();
+            }
+            return match crate::maki_decompiler::decompile_maki(bytes, path) {
+                Ok(src) => src,
+                Err(err) => format!(
+                    "// Decompile error: {err}\n\n{}",
+                    disassemble_maki(bytes, path)
+                ),
+            };
+        }
+        format!("// Script '{path}' not found in project.")
+    }
+
+    /// Decompiles a compiled `.maki` file into a sibling editable `.m` source file.
+    pub fn extract_maki_source(
+        &mut self,
+        maki_path: &str,
+    ) -> Result<(String, ProjectSummaryDto), String> {
+        let Some((actual_path, bytes)) = self.find_file_bytes_ci(maki_path) else {
+            return Err(format!("Script '{maki_path}' not found in project."));
+        };
+        let target = if let Some(dot) = actual_path.rfind('.') {
+            format!("{}.m", &actual_path[..dot])
+        } else {
+            format!("{actual_path}.m")
+        };
+        if self.project.files.contains_key(&target) {
+            return Ok((target, self.summary()));
+        }
+        let decompiled = crate::maki_decompiler::decompile_maki(bytes, &actual_path)?;
+        self.push_project_undo(format!("Extract {target} from {actual_path}"));
+        self.project
+            .files
+            .insert(target.clone(), decompiled.into_bytes());
+        self.project_ctx_dirty = true;
+        Ok((target, self.rebuild()))
+    }
+
     pub fn draw_list(&mut self, window_id: usize) -> Vec<DrawCmdDto> {
         let wid = WindowId(window_id as u32);
         let Some(rt) = self.runtime.as_mut() else {

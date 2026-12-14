@@ -59,6 +59,7 @@ export const DebugStudio: React.FC<DebugStudioProps> = ({
   const [tab, setTab] = useState<"draw" | "validate" | "maki" | "console">("draw");
   const [selectedWinId, setSelectedWinId] = useState<number>(windows[0]?.id ?? 1);
   const [selectedScript, setSelectedScript] = useState<string>("");
+  const [makiCodeView, setMakiCodeView] = useState<"decompiled" | "bytecode">("decompiled");
   const [consoleTick, setConsoleTick] = useState(0);
 
   // Draw List Inspector state
@@ -178,8 +179,10 @@ export const DebugStudio: React.FC<DebugStudioProps> = ({
   const activeScriptId = selectedScript || scripts[0]?.id || "";
   const disassembly = useMemo(() => {
     if (tab !== "maki" || !activeScriptId) return "";
-    return client.disassembleScript(activeScriptId);
-  }, [client, tab, activeScriptId]);
+    return makiCodeView === "decompiled"
+      ? client.decompileScript(activeScriptId)
+      : client.disassembleScript(activeScriptId);
+  }, [client, tab, activeScriptId, makiCodeView]);
 
   const logs = useMemo(() => {
     void frameVersion;
@@ -804,8 +807,36 @@ export const DebugStudio: React.FC<DebugStudioProps> = ({
                         </div>
 
                         <div className="bg-[#11151d] border border-[#222a3a] rounded-lg p-3 flex flex-col min-h-[260px]">
-                          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                            Bytecode Disassembly
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              {makiCodeView === "decompiled"
+                                ? "Decompiled MAKI (.m)"
+                                : "Bytecode Disassembly"}
+                            </div>
+                            <div className="flex items-center bg-[#0b0e14] border border-[#222a3a] rounded p-0.5 text-[10.5px]">
+                              <button
+                                type="button"
+                                onClick={() => setMakiCodeView("decompiled")}
+                                className={`px-2 py-0.5 rounded ${
+                                  makiCodeView === "decompiled"
+                                    ? "bg-[#1a3a35] text-[#6bf0c6]"
+                                    : "text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                Decompiled
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setMakiCodeView("bytecode")}
+                                className={`px-2 py-0.5 rounded ${
+                                  makiCodeView === "bytecode"
+                                    ? "bg-[#1a2b40] text-sky-300"
+                                    : "text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                Bytecode
+                              </button>
+                            </div>
                           </div>
                           <pre className="flex-1 overflow-auto text-[11px] font-mono-code text-slate-300 leading-relaxed whitespace-pre">
                             {disassembly}
