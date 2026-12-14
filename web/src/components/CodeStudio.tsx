@@ -57,6 +57,7 @@ interface CodeStudioProps {
   onCloseTab: (path: string) => void;
   onOpenFile: (path: string, line?: number) => void;
   onSummaryChange: (summary: ProjectSummary) => void;
+  onTextMutated?: (path: string) => void;
   onOpenDocsTarget: (kind: "xml" | "classic" | "maki", target: string, zoneId?: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -481,6 +482,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
   onCloseTab,
   onOpenFile,
   onSummaryChange,
+  onTextMutated,
   onOpenDocsTarget,
   onNotify,
 }) => {
@@ -498,12 +500,14 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
   // Keep latest callbacks in refs so EditorView mounts once and never resets on 60fps ticks
   const callbacksRef = useRef({
     onSummaryChange,
+    onTextMutated,
     onOpenDocsTarget,
     onOpenFile,
     onNotify,
   });
   callbacksRef.current = {
     onSummaryChange,
+    onTextMutated,
     onOpenDocsTarget,
     onOpenFile,
     onNotify,
@@ -888,6 +892,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
                 client.writeText(p, update.state.doc.toString(), false);
                 hasDirtyRef.current = true;
                 setDirtyMap((prev) => (prev[p] ? prev : { ...prev, [p]: true }));
+                callbacksRef.current.onTextMutated?.(p);
               }
             }
             if (update.selectionSet || update.docChanged) {

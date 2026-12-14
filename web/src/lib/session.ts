@@ -13,6 +13,7 @@ export interface SavedSession {
   activeFile: string;
   zipBytes: Uint8Array;
   savedAt: number;
+  sourceKey?: string;
 }
 
 function openSessionDb(): Promise<IDBDatabase | null> {
@@ -38,7 +39,8 @@ export async function saveSession(
   template: string,
   mode: StudioMode,
   activeFile: string,
-  zipBytes: Uint8Array
+  zipBytes: Uint8Array,
+  sourceKey?: string
 ): Promise<void> {
   try {
     const db = await openSessionDb();
@@ -54,6 +56,7 @@ export async function saveSession(
           activeFile: activeFile || "",
           zipBytes: copy,
           savedAt: Date.now(),
+          sourceKey: sourceKey || "",
         },
         SESSION_KEY
       );
@@ -117,6 +120,36 @@ export function parseLaunchOptions(): LaunchOptions {
     handoffKey: params.get("handoff") || undefined,
     resetSession: params.get("reset") === "1",
   };
+}
+
+export function clearLaunchQueryParams(onlyKeys?: string[]): void {
+  try {
+    const url = new URL(window.location.href);
+    const keys = onlyKeys ?? [
+      "url",
+      "skin",
+      "template",
+      "handoff",
+      "reset",
+      "file",
+      "mode",
+      "name",
+    ];
+    let changed = false;
+    for (const k of keys) {
+      if (url.searchParams.has(k)) {
+        url.searchParams.delete(k);
+        changed = true;
+      }
+    }
+    if (changed) {
+      const nextSearch = url.searchParams.toString();
+      const nextUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ""}${url.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  } catch {
+    // Ignore history restrictions in sandboxed iframes
+  }
 }
 
 export interface HandoffPayload {

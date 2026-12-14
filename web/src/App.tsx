@@ -15,6 +15,7 @@ import {
 
 import { bootStudioClient, type StudioClient } from "./lib/engine";
 import {
+  clearLaunchQueryParams,
   clearSession,
   downloadBytes,
   loadSession,
@@ -162,6 +163,32 @@ export const App: React.FC = () => {
   const archiveInputRef = useRef<HTMLInputElement>(null);
   const saveTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const sourceKeyRef = useRef<string>("default");
+  const sessionReadyRef = useRef(false);
+  const pendingSaveRef = useRef(false);
+  const sessionSnapshotRef = useRef<{
+    client: StudioClient | null;
+    summary: ProjectSummary | null;
+    template: string;
+    mode: StudioMode;
+    activeFile: string;
+  }>({
+    client: null,
+    summary: null,
+    template: "starter_2x",
+    mode: "stage",
+    activeFile: "",
+  });
+  sessionSnapshotRef.current = {
+    client,
+    summary,
+    template: currentTemplate,
+    mode,
+    activeFile:
+      mode === "paint"
+        ? activeCursorFile || activePaintFile
+        : activeCodeFile || activePaintFile,
+  };
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -177,25 +204,84 @@ export const App: React.FC = () => {
     setWindowTrees(nextTrees);
   }, []);
 
-  const scheduleSessionSave = useCallback(
-    (c: StudioClient, s: ProjectSummary, tpl: string, curMode: StudioMode, curFile: string) => {
-      setSaveLabel("Saving...");
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(async () => {
-        try {
-          const bytes = c.exportSessionZip();
-          await saveSession(s.name, tpl, curMode, curFile, bytes);
-          setSaveLabel("Saved");
-        } catch {
-          setSaveLabel("Unsaved");
-        }
-      }, 900);
+  const flushSessionSave = useCallback(
+    async (override?: {
+      client?: StudioClient;
+      summary?: ProjectSummary;
+      template?: string;
+      mode?: StudioMode;
+      activeFile?: string;
+      sourceKey?: string;
+    }) => {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const snap = sessionSnapshotRef.current;
+      const c = override?.client ?? snap.client;
+      const s = override?.summary ?? snap.summary;
+      if (!c || !s) return;
+      pendingSaveRef.current = false;
+      try {
+        const bytes = c.exportSessionZip();
+        await saveSession(
+          s.name,
+          override?.template ?? snap.template,
+          override?.mode ?? snap.mode,
+          override?.activeFile ?? snap.activeFile,
+          bytes,
+          override?.sourceKey ?? sourceKeyRef.current
+        );
+        setSaveLabel("Saved");
+      } catch {
+        setSaveLabel("Unsaved");
+      }
     },
     []
   );
 
+  const scheduleSessionSave = useCallback(
+    (delayMs = 300) => {
+      pendingSaveRef.current = true;
+      setSaveLabel("Saving...");
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => {
+        void flushSessionSave();
+      }, delayMs);
+    },
+    [flushSessionSave]
+  );
+
+  // Flush any pending session write immediately if the page is hidden or unloaded (refresh / mobile background)
+  useEffect(() => {
+    const flushIfNeeded = () => {
+      if (sessionReadyRef.current && pendingSaveRef.current) {
+        void flushSessionSave();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushIfNeeded();
+    };
+    window.addEventListener("pagehide", flushIfNeeded);
+    window.addEventListener("beforeunload", flushIfNeeded);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushIfNeeded);
+      window.removeEventListener("beforeunload", flushIfNeeded);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [flushSessionSave]);
+
+  // Persist tab / active-file navigation so refresh lands back on the exact view you were editing
+  useEffect(() => {
+    if (!sessionReadyRef.current) return;
+    scheduleSessionSave(500);
+  }, [mode, activePaintFile, activeCursorFile, activeCodeFile, scheduleSessionSave]);
+
   const syncProjectState = useCallback(
     (c: StudioClient, nextSummary: ProjectSummary, resetFiles = false) => {
+      sessionSnapshotRef.current.client = c;
+      sessionSnapshotRef.current.summary = nextSummary;
       setSummary(nextSummary);
       setPlayerState(c.playerState());
       refreshTreesFromClient(c, nextSummary);
@@ -212,15 +298,9 @@ export const App: React.FC = () => {
         setHoveredObj(null);
         setHideMain(false);
       }
-      scheduleSessionSave(
-        c,
-        nextSummary,
-        currentTemplate,
-        mode,
-        mode === "paint" ? activePaintFile : activeCodeFile
-      );
+      scheduleSessionSave(300);
     },
-    [refreshTreesFromClient, scheduleSessionSave, currentTemplate, mode, activePaintFile, activeCodeFile]
+    [refreshTreesFromClient, scheduleSessionSave]
   );
 
   // Boot WASM engine + handle URL params / handoff / IndexedDB restore
@@ -231,9 +311,13 @@ export const App: React.FC = () => {
         const opts = parseLaunchOptions();
         if (opts.resetSession) {
           await clearSession();
+          clearLaunchQueryParams(["reset"]);
         }
 
-        let handoff = opts.handoffKey ? readHandoff(opts.handoffKey) : null;
+        const handoff = opts.handoffKey ? readHandoff(opts.handoffKey) : null;
+        if (opts.handoffKey) {
+          clearLaunchQueryParams(["handoff"]);
+        }
         let targetMode = opts.mode || handoff?.mode;
         let targetFile = opts.file || handoff?.file;
         let targetTemplate = opts.template || handoff?.template;
@@ -241,10 +325,52 @@ export const App: React.FC = () => {
         let skinBytes = handoff?.bytes;
         const fileContent = handoff?.fileContent;
 
+        const launchSourceKey = opts.handoffKey
+          ? `handoff:${opts.handoffKey}`
+          : opts.skinUrl
+            ? `url:${opts.skinUrl}`
+            : targetTemplate
+              ? `template:${targetTemplate}`
+              : null;
+
+        let restoredFromSession = false;
+        let resolvedSourceKey = launchSourceKey || "default";
+
         const wasmPromise = bootStudioClient();
         let remoteBytesPromise: Promise<void> = Promise.resolve();
 
-        if (!skinBytes && opts.skinUrl) {
+        if (!skinBytes && !opts.resetSession && !opts.handoffKey) {
+          remoteBytesPromise = (async () => {
+            const saved = await loadSession();
+            const canRestoreSaved =
+              !!(saved && saved.zipBytes && saved.zipBytes.length > 0) &&
+              (launchSourceKey === null || saved.sourceKey === launchSourceKey);
+
+            if (canRestoreSaved && saved) {
+              restoredFromSession = true;
+              resolvedSourceKey = saved.sourceKey || launchSourceKey || "default";
+              setBootStatus(`Restoring previous session (${saved.name})...`);
+              skinName = saved.name;
+              skinBytes = new Uint8Array(saved.zipBytes);
+              if (!targetMode) targetMode = normalizeMode(saved.mode);
+              if (!targetFile && saved.activeFile) targetFile = saved.activeFile;
+              if (saved.template) targetTemplate = saved.template;
+            } else if (opts.skinUrl) {
+              setBootStatus(`Fetching ${opts.explicitName || opts.skinUrl}...`);
+              const res = await fetch(opts.skinUrl);
+              if (!res.ok) {
+                throw new Error(
+                  `Failed to fetch skin (${res.status} ${res.statusText}): ${opts.skinUrl}`
+                );
+              }
+              const buf = await res.arrayBuffer();
+              const cleanPath = opts.skinUrl.split("?")[0].split("#")[0];
+              const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
+              skinName = opts.explicitName || decodeURIComponent(seg || "skin.wal");
+              skinBytes = new Uint8Array(buf);
+            }
+          })();
+        } else if (!skinBytes && opts.skinUrl) {
           setBootStatus(`Fetching ${opts.explicitName || opts.skinUrl}...`);
           remoteBytesPromise = (async () => {
             const res = await fetch(opts.skinUrl!);
@@ -259,18 +385,6 @@ export const App: React.FC = () => {
             skinName = opts.explicitName || decodeURIComponent(seg || "skin.wal");
             skinBytes = new Uint8Array(buf);
           })();
-        } else if (!skinBytes && !targetTemplate && !opts.resetSession) {
-          remoteBytesPromise = (async () => {
-            const saved = await loadSession();
-            if (saved && saved.zipBytes && saved.zipBytes.length > 0) {
-              setBootStatus(`Restoring previous session (${saved.name})...`);
-              skinName = saved.name;
-              skinBytes = new Uint8Array(saved.zipBytes);
-              if (!targetMode) targetMode = normalizeMode(saved.mode);
-              if (!targetFile && saved.activeFile) targetFile = saved.activeFile;
-              if (saved.template) targetTemplate = saved.template;
-            }
-          })();
         }
 
         const [c] = await Promise.all([wasmPromise, remoteBytesPromise]);
@@ -280,6 +394,7 @@ export const App: React.FC = () => {
 
         let initialSummary: ProjectSummary;
         if (skinBytes && skinBytes.length > 0) {
+          if (targetTemplate) setCurrentTemplate(targetTemplate);
           initialSummary = c.loadArchive(skinName || "skin.wal", skinBytes);
         } else if (targetTemplate) {
           setCurrentTemplate(targetTemplate);
@@ -294,6 +409,7 @@ export const App: React.FC = () => {
         }
 
         if (cancelled) return;
+        sourceKeyRef.current = resolvedSourceKey;
         setClient(c);
         setSummary(initialSummary);
         setPlayerState(c.playerState());
@@ -301,6 +417,9 @@ export const App: React.FC = () => {
 
         const defText = pickDefaultTextFile(initialSummary);
         const defImg = pickDefaultImageFile(initialSummary);
+        let initialCode = defText;
+        let initialPaint = defImg;
+        let initialCursor: string | null = null;
         setActiveCodeFile(defText);
         setOpenCodeTabs(defText ? [defText] : []);
         setActivePaintFile(defImg);
@@ -311,13 +430,17 @@ export const App: React.FC = () => {
           );
           if (match) {
             if (match.kind === "image") {
+              initialPaint = match.path;
+              initialCursor = null;
               setActivePaintFile(match.path);
               setActiveCursorFile(null);
               if (!targetMode) targetMode = "paint";
             } else if (match.kind === "cursor") {
+              initialCursor = match.path;
               setActiveCursorFile(match.path);
               if (!targetMode) targetMode = "paint";
             } else {
+              initialCode = match.path;
               setActiveCodeFile(match.path);
               setOpenCodeTabs((prev) =>
                 prev.includes(match.path) ? prev : [...prev, match.path]
@@ -326,7 +449,23 @@ export const App: React.FC = () => {
             }
           }
         }
+        const resolvedMode: StudioMode = targetMode || "stage";
         if (targetMode) setMode(targetMode);
+        sessionReadyRef.current = true;
+
+        // Immediately record fresh launches in IndexedDB with their sourceKey so a reload preserves edits
+        if (!restoredFromSession) {
+          const initialActive =
+            resolvedMode === "paint" ? initialCursor || initialPaint : initialCode || initialPaint;
+          void flushSessionSave({
+            client: c,
+            summary: initialSummary,
+            template: targetTemplate || "starter_2x",
+            mode: resolvedMode,
+            activeFile: initialActive,
+            sourceKey: resolvedSourceKey,
+          });
+        }
       } catch (e) {
         if (!cancelled) {
           setBootError(String(e instanceof Error ? e.stack || e.message : e));
@@ -337,7 +476,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [refreshTreesFromClient]);
+  }, [refreshTreesFromClient, flushSessionSave]);
 
   // 60fps Live Runtime Animation Loop
   useEffect(() => {
@@ -522,6 +661,8 @@ export const App: React.FC = () => {
       if (arr.length === 1 && /\.(wsz|wal|zip)$/i.test(arr[0].name)) {
         const buf = new Uint8Array(await arr[0].arrayBuffer());
         try {
+          sourceKeyRef.current = `local:${arr[0].name}`;
+          clearLaunchQueryParams();
           const next = client.loadArchive(arr[0].name, buf);
           syncProjectState(client, next, true);
           notify(`Loaded ${arr[0].name}`);
@@ -559,6 +700,8 @@ export const App: React.FC = () => {
       const cleanPath = url.split("?")[0].split("#")[0];
       const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
       const name = friendlyName || decodeURIComponent(seg || "skin.wal");
+      sourceKeyRef.current = `url:${url}`;
+      clearLaunchQueryParams();
       const next = client.loadArchive(name, buf);
       syncProjectState(client, next, true);
       notify(`Loaded ${name}`);
@@ -701,6 +844,8 @@ export const App: React.FC = () => {
         onModeChange={setMode}
         templates={templates}
         onSelectTemplate={(id) => {
+          sourceKeyRef.current = `template:${id}`;
+          clearLaunchQueryParams();
           setCurrentTemplate(id);
           const next = client.loadTemplate(id);
           syncProjectState(client, next, true);
@@ -963,6 +1108,7 @@ export const App: React.FC = () => {
                 onLivePixelMutated={() => {
                   setPreferProjectUndo(false);
                   setFrameVersion((v) => v + 1);
+                  scheduleSessionSave(400);
                 }}
                 onProjectUndo={() => applyProjectUndoRedo("undo")}
                 onProjectRedo={() => applyProjectUndoRedo("redo")}
@@ -994,6 +1140,7 @@ export const App: React.FC = () => {
               }}
               onOpenFile={openFile}
               onSummaryChange={(next) => syncProjectState(client, next, false)}
+              onTextMutated={() => scheduleSessionSave(350)}
               onOpenDocsTarget={(kind, target, zoneId) =>
                 setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
               }
@@ -1221,6 +1368,8 @@ export const App: React.FC = () => {
             type="button"
             onClick={async () => {
               await clearSession();
+              sourceKeyRef.current = "default";
+              clearLaunchQueryParams();
               setCurrentTemplate("starter_2x");
               const next = client.loadTemplate("starter_2x");
               syncProjectState(client, next, true);
@@ -1292,6 +1441,8 @@ export const App: React.FC = () => {
         templates={templates}
         onOpenFile={openFile}
         onSelectTemplate={(id) => {
+          sourceKeyRef.current = `template:${id}`;
+          clearLaunchQueryParams();
           setCurrentTemplate(id);
           const next = client.loadTemplate(id);
           syncProjectState(client, next, true);
