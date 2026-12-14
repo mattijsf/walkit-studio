@@ -24,6 +24,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { ALT_KEY, MOD_KEY } from "../lib/session";
+import { REMOTE_TEMPLATES } from "../lib/remoteTemplates";
 import type { PlayerState, ProjectSummary, StudioMode, TemplateEntry } from "../types/studio";
 
 interface TopBarProps {
@@ -494,6 +495,25 @@ export const TopBar: React.FC<TopBarProps> = ({
                   className="w-full text-left px-3 py-1.5 text-[12.5px] text-slate-200 hover:bg-[#1e2636] hover:text-[#5ce0b8] transition-colors"
                 >
                   {t.label}
+                </button>
+              ))}
+              <div className="my-1.5 border-t border-[#222a3a]" />
+              <div className="px-3 py-1 text-[10.5px] uppercase tracking-wider font-semibold text-slate-500 flex items-center justify-between">
+                <span>Winamp Originals</span>
+                <Globe className="w-3 h-3 text-slate-500" />
+              </div>
+              {REMOTE_TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setTplOpen(false);
+                    onSelectTemplate(t.id);
+                  }}
+                  title={`Fetch ${t.name} from remote archive`}
+                  className="w-full text-left px-3 py-1.5 text-[12.5px] text-slate-200 hover:bg-[#1e2636] hover:text-[#5ce0b8] transition-colors flex items-center justify-between gap-2"
+                >
+                  <span className="truncate">{t.label}</span>
                 </button>
               ))}
             </div>

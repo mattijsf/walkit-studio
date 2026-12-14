@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { bootStudioClient, type StudioClient } from "./lib/engine";
+import { findRemoteTemplate } from "./lib/remoteTemplates";
 import {
   clearLaunchQueryParams,
   clearSession,
@@ -384,6 +385,10 @@ export const App: React.FC = () => {
         let skinBytes = handoff?.bytes;
         const fileContent = handoff?.fileContent;
 
+        const remoteTpl = !opts.skinUrl ? findRemoteTemplate(targetTemplate) : undefined;
+        const effectiveSkinUrl = opts.skinUrl || remoteTpl?.url;
+        const effectiveSkinName = skinName || remoteTpl?.name;
+
         const launchSourceKey = opts.handoffKey
           ? `handoff:${opts.handoffKey}`
           : opts.skinUrl
@@ -417,34 +422,34 @@ export const App: React.FC = () => {
               if (!targetMode) targetMode = normalizeMode(saved.mode);
               if (!targetFile && saved.activeFile) targetFile = saved.activeFile;
               if (saved.template) targetTemplate = saved.template;
-            } else if (opts.skinUrl) {
-              setBootStatus(`Fetching ${opts.explicitName || opts.skinUrl}...`);
-              const res = await fetch(opts.skinUrl);
+            } else if (effectiveSkinUrl) {
+              setBootStatus(`Fetching ${effectiveSkinName || effectiveSkinUrl}...`);
+              const res = await fetch(effectiveSkinUrl);
               if (!res.ok) {
                 throw new Error(
-                  `Failed to fetch skin (${res.status} ${res.statusText}): ${opts.skinUrl}`
+                  `Failed to fetch skin (${res.status} ${res.statusText}): ${effectiveSkinUrl}`
                 );
               }
               const buf = await res.arrayBuffer();
-              const cleanPath = opts.skinUrl.split("?")[0].split("#")[0];
+              const cleanPath = effectiveSkinUrl.split("?")[0].split("#")[0];
               const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
-              skinName = opts.explicitName || decodeURIComponent(seg || "skin.wal");
+              skinName = effectiveSkinName || decodeURIComponent(seg || "skin.wal");
               skinBytes = new Uint8Array(buf);
             }
           })();
-        } else if (!skinBytes && opts.skinUrl) {
-          setBootStatus(`Fetching ${opts.explicitName || opts.skinUrl}...`);
+        } else if (!skinBytes && effectiveSkinUrl) {
+          setBootStatus(`Fetching ${effectiveSkinName || effectiveSkinUrl}...`);
           remoteBytesPromise = (async () => {
-            const res = await fetch(opts.skinUrl!);
+            const res = await fetch(effectiveSkinUrl);
             if (!res.ok) {
               throw new Error(
-                `Failed to fetch skin (${res.status} ${res.statusText}): ${opts.skinUrl}`
+                `Failed to fetch skin (${res.status} ${res.statusText}): ${effectiveSkinUrl}`
               );
             }
             const buf = await res.arrayBuffer();
-            const cleanPath = opts.skinUrl!.split("?")[0].split("#")[0];
+            const cleanPath = effectiveSkinUrl.split("?")[0].split("#")[0];
             const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
-            skinName = opts.explicitName || decodeURIComponent(seg || "skin.wal");
+            skinName = effectiveSkinName || decodeURIComponent(seg || "skin.wal");
             skinBytes = new Uint8Array(buf);
           })();
         }
@@ -777,12 +782,34 @@ export const App: React.FC = () => {
   const loadTemplateWithConfirm = useCallback(
     (id: string) => {
       if (!client || !summary) return;
-      const tplLabel = templates.find((t) => t.id === id)?.label || id;
+      const remoteTpl = findRemoteTemplate(id);
+      const tplLabel =
+        remoteTpl?.label || templates.find((t) => t.id === id)?.label || id;
       confirmIfEdited(
         `Replace "${summary.name}"?`,
-        `Loading template "${tplLabel}" will replace your current project and discard unsaved edits.`,
+        `Loading "${tplLabel}" will replace your current project and discard unsaved edits.`,
         "Replace Project",
-        () => {
+        async () => {
+          if (remoteTpl) {
+            notify(`Fetching ${remoteTpl.name}...`);
+            try {
+              const res = await fetch(remoteTpl.url);
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status} ${res.statusText}`);
+              }
+              const buf = new Uint8Array(await res.arrayBuffer());
+              hasEditsRef.current = false;
+              sourceKeyRef.current = `template:${remoteTpl.id}`;
+              clearLaunchQueryParams();
+              setCurrentTemplate(remoteTpl.id);
+              const next = client.loadArchive(remoteTpl.name, buf);
+              syncProjectState(client, next, true);
+              notify(`Loaded ${remoteTpl.name}`);
+            } catch (e) {
+              notify(`Failed to fetch ${remoteTpl.name}: ${String(e)}`);
+            }
+            return;
+          }
           hasEditsRef.current = false;
           sourceKeyRef.current = `template:${id}`;
           clearLaunchQueryParams();

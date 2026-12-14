@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Globe, Loader2, X } from "lucide-react";
+import { REMOTE_TEMPLATES } from "../lib/remoteTemplates";
 
 interface OpenUrlModalProps {
   open: boolean;
@@ -9,18 +10,7 @@ interface OpenUrlModalProps {
   onLoadUrl: (url: string, friendlyName?: string) => Promise<void>;
 }
 
-const PRESET_SKINS = [
-  {
-    label: "Winamp Classic (Original .wsz)",
-    name: "Winamp Classic.wsz",
-    url: "https://r2.webampskins.org/skins/5e4f10275dcb1fb211d4a8b4f1bda236.wsz",
-  },
-  {
-    label: "Winamp Modern 5.66 (.wal)",
-    name: "Winamp Modern.wal",
-    url: "https://raw.githubusercontent.com/captbaritone/webamp/master/packages/webamp-modern/assets/skins/WinampModern566.wal",
-  },
-];
+const PRESET_SKINS = REMOTE_TEMPLATES;
 
 export const OpenUrlModal: React.FC<OpenUrlModalProps> = ({ open, onClose, onLoadUrl }) => {
   const [url, setUrl] = useState("");

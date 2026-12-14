@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { REMOTE_TEMPLATES } from "../lib/remoteTemplates";
 import type { ProjectSummary, StudioMode, TemplateEntry } from "../types/studio";
 
 export interface PaletteCommand {
@@ -148,6 +149,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: "Templates",
         icon: <Sparkles className="w-4 h-4 text-amber-300" />,
         run: () => onSelectTemplate(t.id),
+      });
+    }
+
+    for (const rt of REMOTE_TEMPLATES) {
+      list.push({
+        id: `tpl:${rt.id}`,
+        label: `Template: ${rt.label}`,
+        sublabel: "remote",
+        group: "Templates",
+        icon: <Sparkles className="w-4 h-4 text-[#4ae3b5]" />,
+        run: () => onSelectTemplate(rt.id),
       });
     }
 
