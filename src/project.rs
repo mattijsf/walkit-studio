@@ -1486,22 +1486,35 @@ impl SkinProject {
             .ok_or_else(|| format!("File '{target_file}' missing."))?;
         let text = String::from_utf8_lossy(raw).into_owned();
 
-        let mut block = format!("  <gammaset id=\"{set_id}\">\n");
-        for (gid, r, g, b, gray) in groups {
-            if *gray {
-                block.push_str(&format!(
-                    "    <gammagroup id=\"{gid}\" value=\"{r},{g},{b}\" gray=\"1\" />\n"
-                ));
-            } else {
-                block.push_str(&format!(
-                    "    <gammagroup id=\"{gid}\" value=\"{r},{g},{b}\" />\n"
-                ));
+        let format_block = |indent: &str| {
+            let mut b = format!("{indent}<gammaset id=\"{set_id}\">\n");
+            for (gid, r, g, b_val, gray) in groups {
+                if *gray {
+                    b.push_str(&format!(
+                        "{indent}  <gammagroup id=\"{gid}\" value=\"{r},{g},{b_val}\" gray=\"1\" />\n"
+                    ));
+                } else {
+                    b.push_str(&format!(
+                        "{indent}  <gammagroup id=\"{gid}\" value=\"{r},{g},{b_val}\" />\n"
+                    ));
+                }
             }
-        }
-        block.push_str("  </gammaset>\n");
+            b.push_str(&format!("{indent}</gammaset>\n"));
+            b
+        };
 
-        // Replace existing <gammaset id="...">...</gammaset> if present
-        let mut out = String::with_capacity(text.len() + block.len());
+        // Detect existing <gammaset> indentation in this file (or 2 spaces when nested inside a wrapper)
+        let existing_gammaset_indent = text.lines().find_map(|l| {
+            if l.to_ascii_lowercase().contains("<gammaset") {
+                let ws_len = l.len() - l.trim_start().len();
+                Some(l[..ws_len].to_string())
+            } else {
+                None
+            }
+        });
+
+        // Replace existing <gammaset id="...">...</gammaset> if present, preserving its indentation
+        let mut out = String::with_capacity(text.len() + 256);
         let mut skipping = false;
         let mut replaced = false;
         for line in text.lines() {
@@ -1510,9 +1523,11 @@ impl SkinProject {
                 && lc.contains("<gammaset")
                 && extract_xml_attr(line, "id").is_some_and(|id| id.eq_ignore_ascii_case(set_id))
             {
+                let ws_len = line.len() - line.trim_start().len();
+                let indent = &line[..ws_len];
                 skipping = true;
                 replaced = true;
-                out.push_str(&block);
+                out.push_str(&format_block(indent));
                 if lc.contains("</gammaset>") {
                     skipping = false;
                 }
@@ -1534,9 +1549,11 @@ impl SkinProject {
                 .rfind("</winampabstractionlayer>")
                 .or_else(|| lower.rfind("</wasabixml>"))
             {
-                out.insert_str(pos, &block);
+                let indent = existing_gammaset_indent.as_deref().unwrap_or("  ");
+                out.insert_str(pos, &format_block(indent));
             } else {
-                out.push_str(&block);
+                let indent = existing_gammaset_indent.as_deref().unwrap_or("");
+                out.push_str(&format_block(indent));
             }
         }
 

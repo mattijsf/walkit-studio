@@ -868,6 +868,11 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         doc: initialText,
         extensions: [
           studioKeymap,
+          EditorView.contentAttributes.of({
+            spellcheck: "false",
+            autocorrect: "off",
+            autocapitalize: "off",
+          }),
           navLinkField,
           cmdClickNavHandlers,
           lineNumbers(),
