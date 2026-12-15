@@ -238,6 +238,15 @@ export interface GammaGroup {
   gray: boolean;
 }
 
+export interface GammaAssetEntry {
+  tag: "bitmap" | "color" | string;
+  id: string;
+  file: string;
+  line: number;
+  asset_file: string;
+  gamma_group: string;
+}
+
 export interface GammaSet {
   id: string;
   groups: GammaGroup[];

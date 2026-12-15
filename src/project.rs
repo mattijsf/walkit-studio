@@ -1095,6 +1095,89 @@ fn compare_1x_vs_2x(img1: &image::RgbaImage, img2: &image::RgbaImage) -> (f32, f
     (diff_ratio, mean_diff)
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct GammaAssetEntry {
+    pub tag: String,
+    pub id: String,
+    pub file: String,
+    pub line: usize,
+    pub asset_file: String,
+    pub gamma_group: String,
+}
+
+fn update_gammagroup_attr(tag_str: &str, group_id: &str) -> String {
+    let raw = tag_str.as_bytes();
+    // Locate existing `gammagroup="..."` or `gammagroup='...'` outside quotes
+    let mut i = 0usize;
+    while i < raw.len() {
+        if raw[i].is_ascii_whitespace() {
+            let ws_start = i;
+            while i < raw.len() && raw[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            let name_start = i;
+            while i < raw.len()
+                && (raw[i].is_ascii_alphanumeric() || matches!(raw[i], b'_' | b'-' | b':'))
+            {
+                i += 1;
+            }
+            let attr_name = &tag_str[name_start..i];
+            let mut eq_pos = i;
+            while eq_pos < raw.len() && raw[eq_pos].is_ascii_whitespace() {
+                eq_pos += 1;
+            }
+            if eq_pos < raw.len() && raw[eq_pos] == b'=' {
+                let mut val_pos = eq_pos + 1;
+                while val_pos < raw.len() && raw[val_pos].is_ascii_whitespace() {
+                    val_pos += 1;
+                }
+                if val_pos < raw.len() && (raw[val_pos] == b'"' || raw[val_pos] == b'\'') {
+                    let quote = raw[val_pos];
+                    let val_start = val_pos + 1;
+                    let mut val_end = val_start;
+                    while val_end < raw.len() && raw[val_end] != quote {
+                        val_end += 1;
+                    }
+                    if val_end < raw.len() && attr_name.eq_ignore_ascii_case("gammagroup") {
+                        let attr_end = val_end + 1;
+                        let mut out = String::with_capacity(tag_str.len() + group_id.len());
+                        if group_id.is_empty() {
+                            out.push_str(&tag_str[..ws_start]);
+                            out.push_str(&tag_str[attr_end..]);
+                        } else {
+                            out.push_str(&tag_str[..val_start]);
+                            out.push_str(group_id);
+                            out.push_str(&tag_str[val_end..]);
+                        }
+                        return out;
+                    }
+                    i = (val_end + 1).min(raw.len());
+                    continue;
+                }
+            }
+            continue;
+        }
+        i += 1;
+    }
+
+    if group_id.is_empty() {
+        return tag_str.to_string();
+    }
+
+    if let Some(pos) = tag_str.rfind("/>") {
+        let before = tag_str[..pos].trim_end();
+        format!(
+            "{before} gammagroup=\"{group_id}\" />{}",
+            &tag_str[pos + 2..]
+        )
+    } else if let Some(pos) = tag_str.rfind('>') {
+        let before = tag_str[..pos].trim_end();
+        format!("{before} gammagroup=\"{group_id}\">{}", &tag_str[pos + 1..])
+    } else {
+        tag_str.to_string()
+    }
+}
+
 fn extract_xml_attr(line: &str, key: &str) -> Option<String> {
     let lc = line.to_ascii_lowercase();
     let pat = format!("{}=\"", key.to_ascii_lowercase());
@@ -1559,6 +1642,225 @@ impl SkinProject {
 
         self.files.insert(target_file.clone(), out.into_bytes());
         Ok(target_file)
+    }
+
+    /// Lists every `<bitmap>` and `<color>` element across all XML files with its exact
+    /// source file, 1-based line number, and current `gammagroup` assignment.
+    pub fn list_gamma_assets(&self) -> Vec<GammaAssetEntry> {
+        let mut out = Vec::new();
+        for (path, bytes) in &self.files {
+            if !path.to_ascii_lowercase().ends_with(".xml") {
+                continue;
+            }
+            let Ok(src) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+            let raw = src.as_bytes();
+            let mut i = 0usize;
+            let mut line = 1usize;
+            while i < raw.len() {
+                if raw[i] == b'\n' {
+                    line += 1;
+                    i += 1;
+                    continue;
+                }
+                if raw[i..].starts_with(b"<!--") {
+                    i += 4;
+                    while i < raw.len() {
+                        if raw[i] == b'\n' {
+                            line += 1;
+                        }
+                        if raw[i..].starts_with(b"-->") {
+                            i += 3;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    continue;
+                }
+                if raw[i] != b'<' {
+                    i += 1;
+                    continue;
+                }
+                let tag_line = line;
+                let mut name_start = i + 1;
+                if name_start < raw.len() && (raw[name_start] == b'/' || raw[name_start] == b'?') {
+                    i += 1;
+                    continue;
+                }
+                while name_start < raw.len() && raw[name_start].is_ascii_whitespace() {
+                    if raw[name_start] == b'\n' {
+                        line += 1;
+                    }
+                    name_start += 1;
+                }
+                let mut name_end = name_start;
+                while name_end < raw.len()
+                    && (raw[name_end].is_ascii_alphanumeric()
+                        || matches!(raw[name_end], b'_' | b'-' | b':'))
+                {
+                    name_end += 1;
+                }
+                let tag_lc = src[name_start..name_end].to_ascii_lowercase();
+                let mut j = name_end;
+                let mut in_q: Option<u8> = None;
+                while j < raw.len() {
+                    let b = raw[j];
+                    if b == b'\n' {
+                        line += 1;
+                    }
+                    if let Some(q) = in_q {
+                        if b == q {
+                            in_q = None;
+                        }
+                    } else if b == b'"' || b == b'\'' {
+                        in_q = Some(b);
+                    } else if b == b'>' {
+                        break;
+                    }
+                    j += 1;
+                }
+                if matches!(tag_lc.as_str(), "bitmap" | "color") && j < raw.len() {
+                    let slice = &src[name_end..j];
+                    let id = extract_xml_attr(slice, "id").unwrap_or_default();
+                    if !id.is_empty() {
+                        let asset_file = if tag_lc == "bitmap" {
+                            extract_xml_attr(slice, "file").unwrap_or_default()
+                        } else {
+                            extract_xml_attr(slice, "value").unwrap_or_default()
+                        };
+                        let gamma_group = extract_xml_attr(slice, "gammagroup")
+                            .map(|s| s.trim().to_string())
+                            .unwrap_or_default();
+                        out.push(GammaAssetEntry {
+                            tag: tag_lc,
+                            id,
+                            file: path.clone(),
+                            line: tag_line,
+                            asset_file,
+                            gamma_group,
+                        });
+                    }
+                }
+                i = (j + 1).min(raw.len());
+            }
+        }
+        out
+    }
+
+    /// Sets (or clears, when `group_id` is empty) `gammagroup="..."` on the `<bitmap>` or `<color>`
+    /// element starting at 1-based `target_line` in `xml_file`.
+    pub fn set_element_gamma_group(
+        &mut self,
+        xml_file: &str,
+        target_line: usize,
+        group_id: &str,
+    ) -> Result<bool, String> {
+        let actual_key = self
+            .files
+            .keys()
+            .find(|k| k.eq_ignore_ascii_case(xml_file))
+            .cloned()
+            .ok_or_else(|| format!("XML file '{xml_file}' not found."))?;
+        let bytes = self
+            .files
+            .get(&actual_key)
+            .ok_or_else(|| format!("XML file '{actual_key}' missing."))?;
+        let src = std::str::from_utf8(bytes)
+            .map_err(|_| format!("XML file '{actual_key}' is not valid UTF-8."))?
+            .to_string();
+
+        let raw = src.as_bytes();
+        let mut i = 0usize;
+        let mut line = 1usize;
+        let mut tag_span: Option<(usize, usize)> = None;
+
+        while i < raw.len() {
+            if raw[i] == b'\n' {
+                line += 1;
+                i += 1;
+                continue;
+            }
+            if raw[i..].starts_with(b"<!--") {
+                i += 4;
+                while i < raw.len() {
+                    if raw[i] == b'\n' {
+                        line += 1;
+                    }
+                    if raw[i..].starts_with(b"-->") {
+                        i += 3;
+                        break;
+                    }
+                    i += 1;
+                }
+                continue;
+            }
+            if raw[i] != b'<' {
+                i += 1;
+                continue;
+            }
+            let tag_line = line;
+            let tag_start = i;
+            let name_start = i + 1;
+            if name_start < raw.len() && (raw[name_start] == b'/' || raw[name_start] == b'?') {
+                i += 1;
+                continue;
+            }
+            let mut name_end = name_start;
+            while name_end < raw.len()
+                && (raw[name_end].is_ascii_alphanumeric()
+                    || matches!(raw[name_end], b'_' | b'-' | b':'))
+            {
+                name_end += 1;
+            }
+            let tag_lc = src[name_start..name_end].to_ascii_lowercase();
+            let mut j = name_end;
+            let mut in_q: Option<u8> = None;
+            while j < raw.len() {
+                let b = raw[j];
+                if b == b'\n' {
+                    line += 1;
+                }
+                if let Some(q) = in_q {
+                    if b == q {
+                        in_q = None;
+                    }
+                } else if b == b'"' || b == b'\'' {
+                    in_q = Some(b);
+                } else if b == b'>' {
+                    break;
+                }
+                j += 1;
+            }
+            if tag_line == target_line
+                && matches!(tag_lc.as_str(), "bitmap" | "color")
+                && j < raw.len()
+            {
+                tag_span = Some((tag_start, j + 1));
+                break;
+            }
+            i = (j + 1).min(raw.len());
+        }
+
+        let Some((ts, te)) = tag_span else {
+            return Err(format!(
+                "No <bitmap> or <color> tag found on {actual_key}:{target_line}."
+            ));
+        };
+
+        let tag_str = &src[ts..te];
+        let clean_group = group_id.trim();
+        let new_tag = update_gammagroup_attr(tag_str, clean_group);
+        if new_tag == tag_str {
+            return Ok(false);
+        }
+
+        let mut updated = String::with_capacity(src.len() + new_tag.len());
+        updated.push_str(&src[..ts]);
+        updated.push_str(&new_tag);
+        updated.push_str(&src[te..]);
+        self.files.insert(actual_key, updated.into_bytes());
+        Ok(true)
     }
 
     /// Adds `gammagroup="<group_id>"` to any `<bitmap ...>` tags lacking a `gammagroup` attribute.

@@ -6,6 +6,7 @@ import type {
   DecodedCursorInfo,
   DrawCmdInfo,
   GammaGroup,
+  GammaAssetEntry,
   GammaSet,
   HitCandidate,
   ImageInfo,
@@ -124,6 +125,8 @@ export interface RawWasmEngine {
 
   list_gamma_sets_json(): string;
   gamma_group_usage_json(): string;
+  list_gamma_assets_json(): string;
+  set_element_gamma_group(xmlFile: string, line: number, groupId: string): string;
   preview_gamma_set(groupsJson: string): void;
   clear_gamma_preview(): string;
   assign_default_gamma_group(groupId: string): string;
@@ -484,6 +487,16 @@ export class StudioClient {
 
   gammaGroupUsage(): Record<string, number> {
     return JSON.parse(this.raw.gamma_group_usage_json()) as Record<string, number>;
+  }
+
+  listGammaAssets(): GammaAssetEntry[] {
+    return JSON.parse(this.raw.list_gamma_assets_json()) as GammaAssetEntry[];
+  }
+
+  setElementGammaGroup(xmlFile: string, line: number, groupId: string): ProjectSummary {
+    return JSON.parse(
+      this.raw.set_element_gamma_group(xmlFile, line, groupId)
+    ) as ProjectSummary;
   }
 
   previewGammaSet(groups: GammaGroup[]): void {

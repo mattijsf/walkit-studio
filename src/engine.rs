@@ -31,8 +31,8 @@ use crate::project::{
     downsample_2x_to_1x, encode_image_for_path, enrich_classic_tree, find_tree_node,
     generate_region_section_from_rgba, genex_palette_slot_at, hi_dpi_path, hit_tree_candidates,
     is_container_node, is_cursor_path, is_hi_dpi_path, is_image_path, is_text_path, load_template,
-    starter_content_for_path, upscale_1x_to_2x, SkinProject, ValidationIssue, CLASSIC_PART_BASE,
-    TEMPLATES,
+    starter_content_for_path, upscale_1x_to_2x, GammaAssetEntry, SkinProject, ValidationIssue,
+    CLASSIC_PART_BASE, TEMPLATES,
 };
 use crate::renderer::{
     render_window_image, ConsoleEntry, SharedPlayerState, StudioAssets, StudioHost, StudioPlayer,
@@ -1930,6 +1930,38 @@ impl StudioCore {
         counts
     }
 
+    /// Lists every `<bitmap>` and `<color>` across XML files with file, line, and `gammagroup`.
+    pub fn list_gamma_assets(&self) -> Vec<GammaAssetEntry> {
+        self.project.list_gamma_assets()
+    }
+
+    /// Assigns (or clears when `group_id` is empty) `gammagroup` on a single `<bitmap>`/`<color>`.
+    pub fn set_element_gamma_group(
+        &mut self,
+        xml_file: &str,
+        line: usize,
+        group_id: &str,
+    ) -> Result<ProjectSummaryDto, String> {
+        let label = if group_id.trim().is_empty() {
+            format!("Remove gammagroup at {xml_file}:{line}")
+        } else {
+            format!(
+                "Assign gammagroup '{}' at {xml_file}:{line}",
+                group_id.trim()
+            )
+        };
+        let snap = self.snapshot_project_state(label);
+        let changed = self
+            .project
+            .set_element_gamma_group(xml_file, line, group_id)?;
+        if changed {
+            self.push_project_undo_entry(snap);
+            self.project_ctx_dirty = true;
+            return Ok(self.rebuild());
+        }
+        Ok(self.summary())
+    }
+
     /// Assigns `gammagroup="<group_id>"` to all untagged `<bitmap>` tags in project XML.
     pub fn assign_default_gamma_group(&mut self, group_id: &str) -> (usize, ProjectSummaryDto) {
         let snap = self.snapshot_project_state(format!("Tag bitmaps with gammagroup '{group_id}'"));
@@ -3549,5 +3581,39 @@ mod tests {
             .collect();
         assert_eq!(fn_labels.first().copied(), Some("func_1(Int i_2)"));
         assert!(fn_labels.contains(&"Function"));
+    }
+
+    #[test]
+    fn list_and_assign_element_gamma_group_works() {
+        let mut core = StudioCore::new();
+        core.load_template("blank_modern");
+        let assets = core.list_gamma_assets();
+        let bg = assets
+            .iter()
+            .find(|a| a.tag == "bitmap" && a.id == "player.bg")
+            .expect("player.bg bitmap");
+        assert_eq!(bg.gamma_group, "Background");
+
+        // Reassign player.bg -> Display
+        let summary = core
+            .set_element_gamma_group(&bg.file, bg.line, "Display")
+            .expect("reassign gammagroup");
+        assert!(summary.build_error.is_none());
+        let updated = core.list_gamma_assets();
+        let bg2 = updated
+            .iter()
+            .find(|a| a.tag == "bitmap" && a.id == "player.bg")
+            .unwrap();
+        assert_eq!(bg2.gamma_group, "Display");
+
+        // Clear gammagroup -> unassigned
+        core.set_element_gamma_group(&bg.file, bg.line, "")
+            .expect("clear gammagroup");
+        let cleared = core.list_gamma_assets();
+        let bg3 = cleared
+            .iter()
+            .find(|a| a.tag == "bitmap" && a.id == "player.bg")
+            .unwrap();
+        assert_eq!(bg3.gamma_group, "");
     }
 }

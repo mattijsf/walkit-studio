@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChevronDown,
+  ChevronRight,
+  Code2,
   Copy,
   Eye,
   EyeOff,
@@ -10,13 +13,14 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Search,
   Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import type { StudioClient } from "../lib/engine";
 import { copyToClipboard } from "../lib/session";
-import type { GammaGroup, GammaSet, ProjectSummary } from "../types/studio";
+import type { GammaAssetEntry, GammaGroup, GammaSet, ProjectSummary } from "../types/studio";
 
 interface ThemeEditorModalProps {
   open: boolean;
@@ -24,6 +28,7 @@ interface ThemeEditorModalProps {
   client: StudioClient;
   onSummaryChange: (summary: ProjectSummary) => void;
   onLivePreviewTick: () => void;
+  onJumpToCode: (file: string, line?: number) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -39,10 +44,14 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
   client,
   onSummaryChange,
   onLivePreviewTick,
+  onJumpToCode,
   onNotify,
 }) => {
   const [themes, setThemes] = useState<GammaSet[]>([]);
   const [usage, setUsage] = useState<Record<string, number>>({});
+  const [gammaAssets, setGammaAssets] = useState<GammaAssetEntry[]>([]);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [assignFilter, setAssignFilter] = useState("");
   const [themeId, setThemeId] = useState("Custom Theme");
   const [groups, setGroups] = useState<GammaGroup[]>(DEFAULT_GROUPS);
   const [newGroupId, setNewGroupId] = useState("");
@@ -74,13 +83,16 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
     return DEFAULT_GROUPS.map((g) => ({ ...g }));
   }, []);
 
-  // Load current themes & gammagroup usage whenever the drawer opens
+  // Load current themes, gammagroup usage & XML assets whenever the drawer opens
   useEffect(() => {
     if (!open) return;
     const list = client.listGammaSets();
     const u = client.gammaGroupUsage();
     setThemes(list);
     setUsage(u);
+    setGammaAssets(client.listGammaAssets());
+    setExpandedGroupId(null);
+    setAssignFilter("");
     setLivePreview(true);
     setHasUnsavedPreview(false);
     if (list.length > 0) {
@@ -190,6 +202,7 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
       onLivePreviewTick();
       setThemes(client.listGammaSets());
       setUsage(client.gammaGroupUsage());
+      setGammaAssets(client.listGammaAssets());
       onNotify(`Saved & applied color theme "${cleanName}"`);
     } catch (e) {
       onNotify(`Failed to save color theme: ${String(e)}`);
@@ -203,6 +216,7 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
       onSummaryChange(res.summary);
       const nextUsage = client.gammaGroupUsage();
       setUsage(nextUsage);
+      setGammaAssets(client.listGammaAssets());
       if (livePreview) {
         try {
           client.previewGammaSet(groups);
@@ -215,6 +229,31 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
       onNotify(`Tagged ${res.count} bitmaps with gammagroup="${targetGroup}"`);
     } else {
       onNotify("No untagged <bitmap> elements found");
+    }
+  };
+
+  const handleAssignElementGroup = (asset: GammaAssetEntry, targetGroup: string) => {
+    try {
+      const next = client.setElementGammaGroup(asset.file, asset.line, targetGroup);
+      onSummaryChange(next);
+      setUsage(client.gammaGroupUsage());
+      setGammaAssets(client.listGammaAssets());
+      if (livePreview) {
+        try {
+          client.previewGammaSet(groups);
+          setHasUnsavedPreview(true);
+        } catch {
+          // Ignore transient preview errors
+        }
+      }
+      onLivePreviewTick();
+      onNotify(
+        targetGroup
+          ? `Assigned <${asset.tag} id="${asset.id}"> to "${targetGroup}"`
+          : `Removed gammagroup from <${asset.tag} id="${asset.id}">`
+      );
+    } catch (e) {
+      onNotify(String(e));
     }
   };
 
@@ -361,7 +400,31 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
       {/* Scrollable Gamma Groups */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
         {groups.map((g, idx) => {
-          const hitCount = usageLookup.get(g.id.toLowerCase()) ?? 0;
+          const groupLc = g.id.toLowerCase();
+          const assignedAssets = gammaAssets.filter(
+            (a) => a.gamma_group.toLowerCase() === groupLc
+          );
+          const hitCount = Math.max(usageLookup.get(groupLc) ?? 0, assignedAssets.length);
+          const isExpanded = expandedGroupId === g.id;
+          const filterQ = assignFilter.trim().toLowerCase();
+          const assignableAssets = isExpanded
+            ? gammaAssets
+                .filter((a) => a.gamma_group.toLowerCase() !== groupLc)
+                .filter(
+                  (a) =>
+                    !filterQ ||
+                    a.id.toLowerCase().includes(filterQ) ||
+                    a.asset_file.toLowerCase().includes(filterQ) ||
+                    a.file.toLowerCase().includes(filterQ) ||
+                    a.gamma_group.toLowerCase().includes(filterQ)
+                )
+                .sort((a, b) => {
+                  // Unassigned elements first, then alphabetically by id
+                  const aUn = a.gamma_group ? 1 : 0;
+                  const bUn = b.gamma_group ? 1 : 0;
+                  return aUn - bUn || a.id.localeCompare(b.id);
+                })
+            : [];
           return (
             <div
               key={`${g.id}-${idx}`}
@@ -371,20 +434,30 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
                 <span className="font-semibold text-[12px] text-[#5ce0b8] truncate">
                   {g.id}
                 </span>
-                <span
-                  className={`px-1.5 py-0 rounded text-[10px] font-mono-code shrink-0 ${
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExpandedGroupId((prev) => (prev === g.id ? null : g.id));
+                    setAssignFilter("");
+                  }}
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded text-[10px] font-mono-code shrink-0 cursor-pointer transition-colors ${
                     hitCount > 0
-                      ? "bg-teal-500/15 text-teal-300 border border-teal-500/30"
-                      : "bg-slate-800 text-slate-500 border border-slate-700"
+                      ? "bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30"
+                      : "bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700"
                   }`}
                   title={
                     hitCount > 0
-                      ? `${hitCount} bitmap/color elements in XML use gammagroup="${g.id}"`
-                      : `No XML <bitmap> or <color> uses gammagroup="${g.id}"`
+                      ? `${hitCount} XML element(s) use gammagroup="${g.id}" (click to inspect or assign)`
+                      : `No XML <bitmap> or <color> uses gammagroup="${g.id}" yet (click to assign)`
                   }
                 >
-                  {hitCount > 0 ? `${hitCount} used` : "unused"}
-                </span>
+                  {isExpanded ? (
+                    <ChevronDown className="w-2.5 h-2.5" />
+                  ) : (
+                    <ChevronRight className="w-2.5 h-2.5" />
+                  )}
+                  <span>{hitCount > 0 ? `${hitCount} used` : "unused"}</span>
+                </button>
                 <label className="ml-auto flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer shrink-0">
                   <input
                     type="checkbox"
@@ -468,6 +541,134 @@ export const ThemeEditorModal: React.FC<ThemeEditorModalProps> = ({
                   />
                 </div>
               ))}
+
+              {/* Expandable Used-By & Assign Elements Drawer */}
+              {isExpanded && (
+                <div className="mt-2 pt-2 border-t border-[#1e2636] space-y-2">
+                  {/* Currently assigned elements */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                      Used by ({assignedAssets.length})
+                    </div>
+                    {assignedAssets.length === 0 ? (
+                      <div className="text-[11px] text-slate-500 italic px-1">
+                        No &lt;bitmap&gt; or &lt;color&gt; assigned to &quot;{g.id}&quot; yet.
+                      </div>
+                    ) : (
+                      <div className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
+                        {assignedAssets.map((a) => (
+                          <div
+                            key={`${a.file}:${a.line}:${a.id}`}
+                            className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[#131823] hover:bg-[#1a2232] text-[11px] group"
+                          >
+                            <span
+                              className={`shrink-0 font-mono-code text-[9.5px] px-1 rounded ${
+                                a.tag === "color"
+                                  ? "bg-amber-500/15 text-amber-300"
+                                  : "bg-sky-500/15 text-sky-300"
+                              }`}
+                            >
+                              {a.tag}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onJumpToCode(a.file, a.line)}
+                              title={`Jump to ${a.file}:${a.line}${a.asset_file ? ` (${a.asset_file})` : ""}`}
+                              className="flex-1 min-w-0 text-left flex items-center gap-1.5 hover:text-[#5ce0b8] transition-colors cursor-pointer"
+                            >
+                              <span className="font-mono-code text-slate-200 group-hover:text-[#5ce0b8] truncate">
+                                {a.id}
+                              </span>
+                              <span className="text-[10px] font-mono-code text-slate-500 shrink-0 ml-auto">
+                                {a.file.split("/").pop()}:{a.line}
+                              </span>
+                              <Code2 className="w-3 h-3 text-slate-500 group-hover:text-[#5ce0b8] shrink-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAssignElementGroup(a, "")}
+                              title={`Remove "${g.id}" from ${a.id}`}
+                              className="p-0.5 rounded text-slate-500 hover:text-rose-300 hover:bg-rose-500/15 shrink-0"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Assign other/unassigned bitmaps & colors */}
+                  <div className="space-y-1.5 pt-1 border-t border-[#1b2230]">
+                    <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                      Assign bitmap or color to &quot;{g.id}&quot;
+                    </div>
+                    <div className="relative">
+                      <Search className="w-3 h-3 text-slate-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        value={assignFilter}
+                        onChange={(e) => setAssignFilter(e.target.value)}
+                        placeholder="Filter bitmaps & colors..."
+                        className="w-full bg-[#0b0e14] border border-[#252e40] focus:border-[#4ae3b5] rounded pl-6 pr-2 py-1 text-[11px] text-slate-200 outline-none"
+                      />
+                    </div>
+                    <div className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
+                      {assignableAssets.length === 0 ? (
+                        <div className="text-[11px] text-slate-500 px-1 py-0.5">
+                          No matching elements.
+                        </div>
+                      ) : (
+                        assignableAssets.slice(0, 60).map((a) => (
+                          <div
+                            key={`${a.file}:${a.line}:${a.id}`}
+                            className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[#0c1018] hover:bg-[#172030] text-[11px]"
+                          >
+                            <span
+                              className={`shrink-0 font-mono-code text-[9.5px] px-1 rounded ${
+                                a.tag === "color"
+                                  ? "bg-amber-500/15 text-amber-300"
+                                  : "bg-sky-500/15 text-sky-300"
+                              }`}
+                            >
+                              {a.tag}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onJumpToCode(a.file, a.line)}
+                              title={`Jump to ${a.file}:${a.line}`}
+                              className="font-mono-code text-slate-300 hover:text-[#5ce0b8] truncate flex-1 text-left cursor-pointer"
+                            >
+                              {a.id}
+                            </button>
+                            {a.gamma_group && (
+                              <span
+                                className="shrink-0 text-[9.5px] font-mono-code px-1 rounded bg-slate-800 text-slate-400 truncate max-w-[72px]"
+                                title={`Currently in gammagroup="${a.gamma_group}"`}
+                              >
+                                {a.gamma_group}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleAssignElementGroup(a, g.id)}
+                              title={`Assign gammagroup="${g.id}" to ${a.id}`}
+                              className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#183833] hover:bg-[#1f4b43] border border-[#2d695e] text-[#6bf0c6] text-[10px] font-medium cursor-pointer"
+                            >
+                              <Plus className="w-2.5 h-2.5" />
+                              <span>Assign</span>
+                            </button>
+                          </div>
+                        ))
+                      )}
+                      {assignableAssets.length > 60 && (
+                        <div className="text-[10px] text-slate-500 px-1.5 py-0.5">
+                          Showing 60 of {assignableAssets.length} - type to filter.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

@@ -426,6 +426,22 @@ mod wasm_bridge {
             to_json(&self.core.gamma_group_usage())
         }
 
+        pub fn list_gamma_assets_json(&self) -> String {
+            to_json(&self.core.list_gamma_assets())
+        }
+
+        pub fn set_element_gamma_group(
+            &mut self,
+            xml_file: &str,
+            line: usize,
+            group_id: &str,
+        ) -> Result<String, JsValue> {
+            self.core
+                .set_element_gamma_group(xml_file, line, group_id)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
         pub fn preview_gamma_set(&mut self, groups_json: &str) -> Result<(), JsValue> {
             let groups: Vec<GammaGroupDto> = serde_json::from_str(groups_json)
                 .map_err(|e| err_js(format!("Invalid gamma groups JSON: {e}")))?;

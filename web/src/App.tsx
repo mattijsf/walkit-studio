@@ -1687,6 +1687,10 @@ export const App: React.FC = () => {
           setPreferProjectUndo(true);
         }}
         onLivePreviewTick={() => setFrameVersion((v) => v + 1)}
+        onJumpToCode={(file, line) => {
+          setThemeEditorOpen(false);
+          openFile(file, line);
+        }}
         onNotify={notify}
       />
 
