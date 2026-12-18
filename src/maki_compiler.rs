@@ -352,6 +352,9 @@ impl Compiler {
             return Ok(idx);
         }
         let idx = self.classes.len();
+        if idx > u8::MAX as usize {
+            return Err("MAKI supports at most 256 imported classes".into());
+        }
         self.classes.push(guid.to_string());
         self.class_map.insert(guid.to_string(), idx);
         Ok(idx)
@@ -443,6 +446,13 @@ impl Compiler {
             .unwrap();
         self.str_cache.insert(s.to_string(), idx);
         idx
+    }
+
+    // Winamp RETF always consumes a value, including bare returns and fallthrough.
+    fn emit_void_return(&mut self) {
+        let zero = self.const_int(0);
+        self.emit_op_idx(op::PUSH, zero);
+        self.emit_op(op::RETURN);
     }
 
     fn emit_op(&mut self, opcode: u8) -> usize {
@@ -653,10 +663,10 @@ impl Compiler {
                 locals.insert(pname, VarInfo { index: p_idx, ty });
                 self.emit_op_idx(op::POP_TO, p_idx);
             }
-            self.emit_op(op::COMPLETE);
+            // COMPLETE stops native event propagation. Parameter pops need no terminator.
             self.pos = body_pos;
             self.compile_block(&mut locals)?;
-            self.emit_op(op::RETURN);
+            self.emit_void_return();
         }
 
         Ok(self.serialize())
@@ -726,11 +736,13 @@ impl Compiler {
             }
             if lc == "return" {
                 self.next();
-                if !self.match_op(";") {
+                if self.match_op(";") {
+                    self.emit_void_return();
+                } else {
                     self.compile_expr(locals)?;
                     self.expect_op(";")?;
+                    self.emit_op(op::RETURN);
                 }
-                self.emit_op(op::RETURN);
                 return Ok(());
             }
             if lc == "delete" {
@@ -1055,7 +1067,9 @@ impl Compiler {
         // Methods
         out.extend_from_slice(&(self.methods.len() as i32).to_le_bytes());
         for (c_idx, name) in &self.methods {
-            out.extend_from_slice(&(*c_idx as u16).to_le_bytes());
+            // FG v23 uses 0x100 + the class table index. Unmarked IDs select
+            // Winamp's legacy built-in classes instead.
+            out.extend_from_slice(&(0x100 | *c_idx as u16).to_le_bytes());
             out.extend_from_slice(&0u16.to_le_bytes());
             out.extend_from_slice(&(name.len() as u16).to_le_bytes());
             out.extend_from_slice(name.as_bytes());
@@ -1193,4 +1207,54 @@ pub fn disassemble_maki(bytes: &[u8], name: &str) -> String {
         out.push_str(&format!("  {idx:04} [+{:04}]: {mnem}\n", o.offset));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_imports_reference_the_class_table() {
+        let bytes = compile_maki(
+            "Global Button b; System.onScriptLoaded() { b.show(); } b.onLeftClick() {}",
+        )
+        .unwrap();
+        let program = parse(&bytes, "imports").unwrap();
+        // Inspect the raw bytes: Walkit also accepts old, unmarked Studio imports.
+        let mut offset = 12 + 16 * program.classes.len() + 4;
+        assert_eq!(program.methods.len(), 3);
+        for method in &program.methods {
+            assert_eq!(
+                &bytes[offset..offset + 4],
+                &[method.class_index as u8, 1, 0, 0]
+            );
+            offset += 6 + method.name.len();
+        }
+    }
+
+    #[test]
+    fn native_returns_supply_a_value_without_completing_the_event_chain() {
+        let bytes = compile_maki(
+            r#"Function int f() { return 7; }
+               System.onKeyDown(String key) { if (key == "a") return; f(); }
+               System.onPlay() {}"#,
+        )
+        .unwrap();
+        let program = parse(&bytes, "returns").unwrap();
+        let code = &program.code;
+        assert_eq!(code[program.bindings[0].code_index].opcode, op::POP_TO);
+        assert!(code.iter().all(|i| i.opcode != op::COMPLETE));
+        let values: Vec<_> = code
+            .windows(2)
+            .filter(|pair| pair[1].opcode == op::RETURN)
+            .map(|pair| {
+                assert_eq!(pair[0].opcode, op::PUSH);
+                program.variables[pair[0].arg as usize].initial.as_int()
+            })
+            .collect();
+        assert_eq!(values.first(), Some(&7));
+        // The key handler has two exits and onPlay falls through.
+        assert!(values.len() >= 4);
+        assert!(values[1..].iter().all(|&value| value == 0));
+    }
 }
