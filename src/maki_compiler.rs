@@ -15,7 +15,7 @@ enum TokKind {
     Str(String),
     Int(i32),
     Float(f32),
-    Op(String),
+    Op(&'static str),
     Eof,
 }
 
@@ -173,41 +173,36 @@ fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
             });
             continue;
         }
-        if i + 1 < chars.len() {
-            let two: String = [chars[i], chars[i + 1]].iter().collect();
-            if matches!(
-                two.as_str(),
-                "==" | "!="
-                    | "<="
-                    | ">="
-                    | "&&"
-                    | "||"
-                    | "++"
-                    | "--"
-                    | "+="
-                    | "-="
-                    | "*="
-                    | "/="
-                    | "<<"
-                    | ">>"
-            ) {
-                out.push(Tok {
-                    kind: TokKind::Op(two),
-                    line,
-                });
-                i += 2;
-                continue;
+        // Punctuation accounts for most tokens. Keep it borrowed even when the
+        // parser revisits a function body or argument list.
+        let operator = match (ch, chars.get(i + 1)) {
+            ('=', Some('=')) => "==",
+            ('!', Some('=')) => "!=",
+            ('<', Some('=')) => "<=",
+            ('>', Some('=')) => ">=",
+            ('&', Some('&')) => "&&",
+            ('|', Some('|')) => "||",
+            ('+', Some('+')) => "++",
+            ('-', Some('-')) => "--",
+            ('+', Some('=')) => "+=",
+            ('-', Some('=')) => "-=",
+            ('*', Some('=')) => "*=",
+            ('/', Some('=')) => "/=",
+            ('<', Some('<')) => "<<",
+            ('>', Some('>')) => ">>",
+            _ => {
+                const SINGLE: &str = "+-*/%&|^!~<>(){}[];,.:=";
+                let Some(at) = SINGLE.find(ch) else {
+                    return Err(format!("Line {line}: Unexpected character '{ch}'"));
+                };
+                &SINGLE[at..at + 1]
             }
-        }
-        if "+-*/%&|^!~<>(){}[];,.:=".contains(ch) {
-            out.push(Tok {
-                kind: TokKind::Op(ch.to_string()),
-                line,
-            });
-            i += 1;
-            continue;
-        }
-        return Err(format!("Line {line}: Unexpected character '{ch}'"));
+        };
+        out.push(Tok {
+            kind: TokKind::Op(operator),
+            line,
+        });
+        i += operator.len();
     }
     out.push(Tok {
         kind: TokKind::Eof,
@@ -317,7 +312,7 @@ impl Compiler {
     }
 
     fn is_op(&self, s: &str) -> bool {
-        matches!(&self.peek(0).kind, TokKind::Op(o) if o == s)
+        matches!(&self.peek(0).kind, TokKind::Op(o) if *o == s)
     }
 
     fn match_op(&mut self, s: &str) -> bool {
@@ -332,7 +327,7 @@ impl Compiler {
     fn expect_op(&mut self, s: &str) -> Result<(), String> {
         let t = self.next();
         match t.kind {
-            TokKind::Op(ref o) if o == s => Ok(()),
+            TokKind::Op(o) if o == s => Ok(()),
             _ => Err(format!("Line {}: Expected '{s}'", t.line)),
         }
     }
@@ -485,8 +480,8 @@ impl Compiler {
             let t = self.next();
             match t.kind {
                 TokKind::Eof => return Err(format!("Line {}: Unclosed '{{'", t.line)),
-                TokKind::Op(ref o) if o == "{" => depth += 1,
-                TokKind::Op(ref o) if o == "}" => depth -= 1,
+                TokKind::Op("{") => depth += 1,
+                TokKind::Op("}") => depth -= 1,
                 _ => {}
             }
         }
@@ -543,7 +538,7 @@ impl Compiler {
                     if let (TokKind::Id(t1), TokKind::Id(_), TokKind::Op(o2)) =
                         (&self.peek(0).kind, &self.peek(1).kind, &self.peek(2).kind)
                     {
-                        if is_type_name(t1) && o2 == "(" {
+                        if is_type_name(t1) && *o2 == "(" {
                             ret_type = t1.to_ascii_lowercase();
                             self.next();
                         }
@@ -574,7 +569,7 @@ impl Compiler {
             if let (TokKind::Id(obj), TokKind::Op(dot), TokKind::Id(ev)) =
                 (&self.peek(0).kind, &self.peek(1).kind, &self.peek(2).kind)
             {
-                if dot == "." {
+                if *dot == "." {
                     let obj_name = obj.clone();
                     let ev_name = ev.clone();
                     let line = self.peek(0).line;
@@ -598,7 +593,7 @@ impl Compiler {
             if let (TokKind::Id(t1), TokKind::Id(_), TokKind::Op(o2)) =
                 (&self.peek(0).kind, &self.peek(1).kind, &self.peek(2).kind)
             {
-                if is_type_name(t1) && o2 == "(" {
+                if is_type_name(t1) && *o2 == "(" {
                     ret_type = t1.to_ascii_lowercase();
                     self.next();
                 }
@@ -830,8 +825,8 @@ impl Compiler {
 
     fn compile_rel(&mut self, locals: &HashMap<String, VarInfo>) -> Result<String, String> {
         let mut ty = self.compile_add(locals)?;
-        while let TokKind::Op(ref o) = self.peek(0).kind {
-            let opcode = match o.as_str() {
+        while let TokKind::Op(o) = self.peek(0).kind {
+            let opcode = match o {
                 "<" => op::LT,
                 "<=" => op::LE,
                 ">" => op::GT,
@@ -864,8 +859,8 @@ impl Compiler {
 
     fn compile_mul(&mut self, locals: &HashMap<String, VarInfo>) -> Result<String, String> {
         let mut ty = self.compile_unary(locals)?;
-        while let TokKind::Op(ref o) = self.peek(0).kind {
-            let opcode = match o.as_str() {
+        while let TokKind::Op(o) = self.peek(0).kind {
+            let opcode = match o {
                 "*" => op::MUL,
                 "/" => op::DIV,
                 "%" => op::MOD,
@@ -922,10 +917,10 @@ impl Compiler {
                         TokKind::Eof => {
                             return Err(format!("Line {}: Unclosed argument list", t.line))
                         }
-                        TokKind::Op(o) if o == "(" || o == "[" => depth += 1,
-                        TokKind::Op(o) if o == ")" && depth == 0 => break,
-                        TokKind::Op(o) if o == ")" || o == "]" => depth -= 1,
-                        TokKind::Op(o) if o == "," && depth == 0 => break,
+                        TokKind::Op("(" | "[") => depth += 1,
+                        TokKind::Op(")") if depth == 0 => break,
+                        TokKind::Op(")" | "]") => depth -= 1,
+                        TokKind::Op(",") if depth == 0 => break,
                         _ => {}
                     }
                     self.next();
@@ -986,7 +981,7 @@ impl Compiler {
                 self.emit_op_idx(op::PUSH, idx);
                 Ok("string".into())
             }
-            TokKind::Op(ref o) if o == "(" => {
+            TokKind::Op("(") => {
                 let ty = self.compile_expr(locals)?;
                 self.expect_op(")")?;
                 Ok(ty)
